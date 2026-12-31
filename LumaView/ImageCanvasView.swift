@@ -118,6 +118,10 @@ struct ImageCanvasView: View {
     @State private var animatedImage: NSImage?
     @State private var animatedGeneration: Int?
     @State private var hdrPhoto: LoadedHDRPhoto?
+    /// Pinch zoom lives in the native canvas until the gesture commits. This
+    /// transient value lets the status line reflect every magnification event
+    /// without changing the persisted/browser zoom or restarting image decode.
+    @State private var liveMagnificationZoom: CGFloat?
     @State private var isLoading = false
     @State private var loadingIndicatorGeneration: Int?
     @State private var activeRequest: ImageRenderRequest?
@@ -140,6 +144,7 @@ struct ImageCanvasView: View {
         statusIsRecent || statusIsHovered || browser.keepsStatusVisible
             || NSWorkspace.shared.isVoiceOverEnabled || browser.isScanning
             || browser.displayStatusMessage(l) != nil
+            || liveMagnificationZoom != nil
     }
     private var currentViewport: CanvasViewport {
         CanvasViewport(zoom: browser.zoom, rotation: browser.quarterTurn, revision: browser.canvasPresentationRevision)
@@ -180,7 +185,14 @@ struct ImageCanvasView: View {
             // otherwise resolves the name to itself inside `flatMap`, which
             // breaks a documented Xcode 15 source build.
             let renderedZoomPercent = isCurrentImage
-                ? presentedFrame.flatMap { absoluteZoomPercent(for: $0.image, in: geometry.size, rotation: viewport.rotation) }
+                ? presentedFrame.flatMap {
+                    absoluteZoomPercent(
+                        for: $0.image,
+                        in: geometry.size,
+                        rotation: viewport.rotation,
+                        zoom: liveMagnificationZoom ?? viewport.zoom
+                    )
+                }
                 : nil
             ZStack {
                 if renderTask.isSuspended {
@@ -411,10 +423,15 @@ struct ImageCanvasView: View {
                     canvasScale: canvasScale,
                     onZoomCommit: { zoom in
                         browser.zoom = ImageViewportGeometry.clampedZoom(zoom)
+                        liveMagnificationZoom = nil
                     },
                     onPrevious: { browser.previous() },
                     onNext: { browser.next() },
-                    onFit: { browser.fitImage() }
+                    onFit: { browser.fitImage() },
+                    onZoomPreview: { zoom in
+                        liveMagnificationZoom = zoom
+                        if zoom != nil { statusIsRecent = true }
+                    }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -611,7 +628,8 @@ struct ImageCanvasView: View {
     private func absoluteZoomPercent(
         for image: NSImage,
         in container: CGSize,
-        rotation: QuarterTurn
+        rotation: QuarterTurn,
+        zoom: CGFloat
     ) -> Int? {
         guard let original = browser.originalPixelSize,
               original.width > 0, original.height > 0 else { return nil }
@@ -620,7 +638,7 @@ struct ImageCanvasView: View {
                   imageSize: decodedSize,
                   viewportSize: container,
                   rotation: rotation,
-                  zoom: browser.zoom,
+                  zoom: zoom,
                   canvasScale: canvasScale
               )?.unrotatedImageSize else { return nil }
         let displayed = CGSize(
@@ -721,6 +739,7 @@ struct ImageCanvasView: View {
         pendingFrame = nil
         animatedImage = nil
         animatedGeneration = nil
+        liveMagnificationZoom = nil
         isLoading = false
         loadingIndicatorGeneration = nil
     }

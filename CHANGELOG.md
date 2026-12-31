@@ -15,6 +15,22 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.1.7 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Update the canvas status percentage continuously during trackpad pinch
+  magnification while keeping the native pointer-anchored zoom responsive.
+- Commit the final value on release, restore the previous percentage on
+  cancellation, and keep the status visible throughout an active pinch.
+
+### 简体中文
+
+- 触控板捏合缩放期间持续刷新画布状态栏中的缩放百分比，同时保留以指针位置为锚点的原生缩放。
+- 松手时提交最终缩放；取消手势时恢复原百分比；捏合过程中状态栏保持可见。
+
 ## LumaView2 1.1.6 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

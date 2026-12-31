@@ -19,6 +19,7 @@ struct InteractiveImageView: NSViewRepresentable {
     let onPrevious: () -> Void
     let onNext: () -> Void
     let onFit: () -> Void
+    var onZoomPreview: (CGFloat?) -> Void = { _ in }
 
     func makeNSView(context: Context) -> TrackpadImageView {
         let view = TrackpadImageView()
@@ -36,7 +37,8 @@ struct InteractiveImageView: NSViewRepresentable {
             onPrevious: onPrevious,
             onNext: onNext,
             onFit: onFit,
-            onHDRDisplayOutcome: onHDRDisplayOutcome
+            onHDRDisplayOutcome: onHDRDisplayOutcome,
+            onZoomPreview: onZoomPreview
         )
         return view
     }
@@ -56,7 +58,8 @@ struct InteractiveImageView: NSViewRepresentable {
             onPrevious: onPrevious,
             onNext: onNext,
             onFit: onFit,
-            onHDRDisplayOutcome: onHDRDisplayOutcome
+            onHDRDisplayOutcome: onHDRDisplayOutcome,
+            onZoomPreview: onZoomPreview
         )
     }
 }
@@ -107,6 +110,7 @@ final class TrackpadImageView: NSView {
     private var onNext: () -> Void = {}
     private var onFit: () -> Void = {}
     private var onHDRDisplayOutcome: (HDRDisplayOutcome) -> Void = { _ in }
+    private var onZoomPreview: (CGFloat?) -> Void = { _ in }
 
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
@@ -130,13 +134,15 @@ final class TrackpadImageView: NSView {
         onPrevious: @escaping () -> Void,
         onNext: @escaping () -> Void,
         onFit: @escaping () -> Void,
-        onHDRDisplayOutcome: @escaping (HDRDisplayOutcome) -> Void = { _ in }
+        onHDRDisplayOutcome: @escaping (HDRDisplayOutcome) -> Void = { _ in },
+        onZoomPreview: @escaping (CGFloat?) -> Void = { _ in }
     ) {
         self.onZoomCommit = onZoomCommit
         self.onPrevious = onPrevious
         self.onNext = onNext
         self.onFit = onFit
         self.onHDRDisplayOutcome = onHDRDisplayOutcome
+        self.onZoomPreview = onZoomPreview
 
         let nextImageSize = ViewerGeometry.decodedSize(for: image)
         let nextCommittedZoom = ImageViewportGeometry.clampedZoom(committedZoom)
@@ -400,6 +406,7 @@ final class TrackpadImageView: NSView {
             rotation: rotation,
             canvasScale: canvasScale
         )
+        onZoomPreview(viewport.zoom)
         needsDisplay = true
     }
 
@@ -407,6 +414,7 @@ final class TrackpadImageView: NSView {
         guard isMagnifying else { return }
         isMagnifying = false
         committedZoom = viewport.zoom
+        onZoomPreview(nil)
         onZoomCommit(viewport.zoom)
         needsDisplay = true
     }
@@ -415,6 +423,7 @@ final class TrackpadImageView: NSView {
         guard isMagnifying else { return }
         isMagnifying = false
         viewport = magnificationStartState
+        onZoomPreview(nil)
         needsDisplay = true
     }
 
