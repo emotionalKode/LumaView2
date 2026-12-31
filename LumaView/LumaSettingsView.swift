@@ -33,11 +33,15 @@ struct LumaSettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
     private var navigationWidth: CGFloat {
-        let titles = ["settings.general", "settings.defaultApplications"]
+        let titles = ["settings.general", "settings.defaultApplications", "settings.about"]
         let width = titles.reduce(CGFloat(64)) { sum, key in
             sum + (l.text(key) as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13)]).width
         }
         return max(260, width)
+    }
+    private var settingsHeight: CGFloat {
+        if tab == 0 { return updateChecker.hasUpdate ? 580 : 540 }
+        return 510
     }
     private var windowSizeSliderValue: Binding<Double> {
         Binding(
@@ -63,6 +67,7 @@ struct LumaSettingsView: View {
             Picker(l.text("settings.title"), selection: $tab) {
                 Text(l.text("settings.general")).tag(0)
                 Text(l.text("settings.defaultApplications")).tag(1)
+                Text(l.text("settings.about")).tag(2).accessibilityIdentifier("settings.about")
             }
             .labelsHidden()
             .pickerStyle(.segmented)
@@ -71,12 +76,14 @@ struct LumaSettingsView: View {
 
             if tab == 0 {
                 generalSettings
-            } else {
+            } else if tab == 1 {
                 DefaultApplicationsPane(model: defaults, l: l)
+            } else {
+                SettingsAboutPane(l: l)
             }
         }
         .padding(24)
-        .frame(width: 560, height: tab == 0 ? (updateChecker.hasUpdate ? 580 : 540) : 510)
+        .frame(width: 560, height: settingsHeight)
         .background(Color(nsColor: .windowBackgroundColor))
         .preferredColorScheme(appearance.colorScheme)
         .environment(\.locale, language.locale)

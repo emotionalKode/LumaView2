@@ -16,6 +16,13 @@
 "settings.imageTransition" = "图片切换动画";
 "transition.crossfade" = "柔和淡入淡出";
 "transition.none" = "无动画";
+"settings.about" = "关于";
+"settings.about.intro" = "LumaView2 是一个长期独立维护的开源看图项目，专注于为 MacBook 触控板重新打磨轻量浏览体验。它是一个独立衍生项目，不是原版官方版本。";
+"settings.about.story" = "原版 LumaView 由 ixiehao 创建。为了让双指切图、捏合缩放和连续浏览更自然，emotionalKode 从原版出发进行二开，加入了指针锚定缩放、可配置手势控制、统一窗口大小、画布缓冲、首尾边界提示和淡入淡出过渡。";
+"settings.about.credits" = "LumaView2 基于 ixiehao/LumaView，遵循 MIT License。项目的需求、设计取舍与真机测试由 emotionalKode 负责，开发过程使用了 AI 编码助手协助。";
+"about.upstream" = "原版 LumaView";
+"about.upstreamAuthor" = "原作者 ixiehao";
+"about.mitLicense" = "MIT License";
 "settings.canvasPadding" = "画布比图片大";
 "settings.canvasPaddingHelp" = "画布尺寸比图片大 %d%%，多出的空间均匀分布在图片四周。";
 "settings.windowSize" = "默认窗口大小";

@@ -131,6 +131,19 @@
 
 新增界面文字已同步加入原版支持的七种语言：英语、简体中文、法语、俄语、西班牙语、日语和韩语。
 
+### 设置中的项目说明
+
+- 设置导航新增第三个“关于”分页，与系统应用菜单中原有的关于窗口并存。
+- 顶部使用应用图标、`LumaView2` 名称和从 Bundle 动态读取的版本/Build，不硬编码版本，也不显示预览、签名或公证状态。
+- 正文采用简洁产品口吻，说明：
+  - LumaView2 是长期独立维护的开源衍生项目，不是原版官方版本
+  - 原版 LumaView 由 ixiehao 创建，二开从改进触控板浏览体验开始
+  - emotionalKode 负责需求、设计取舍与真机测试，开发过程使用 AI 编码助手协助
+  - 项目基于 ixiehao/LumaView 并遵循 MIT License
+- 正文位于可滚动区域，支持文本选择，并为较长的法语、俄语等翻译保留空间。
+- 页面提供五个固定来源链接：LumaView2 仓库与 Issues、原版仓库、原作者主页及 MIT License。
+- 不增加网络请求、持久化设置或第三方依赖；应用菜单原有关于窗口及许可面板保持不变。
+
 ## 5. 主要代码变化
 
 ### 新增
@@ -168,6 +181,9 @@
   - 键盘边界操作显示首尾反馈
 - `LumaView/LumaSettingsView.swift`
   - 新增设置控件
+  - 增加第三个“关于”分页
+- `LumaView/SettingsAboutPane.swift`
+  - 项目来源、动机、作者责任、AI 协助披露与五组来源链接
 - `LumaView/Localization.swift` 与七个 `Localizable.strings`
   - 新设置项和边界反馈本地化
 - `LumaView/ImageCanvasView.swift` 的渲染状态

@@ -85,6 +85,9 @@ enum LumaViewProjectLinks {
     static let releases = URL(string: "https://github.com/\(repositorySlug)/releases")!
     static let latestReleaseAPI = URL(string: "https://api.github.com/repos/\(repositorySlug)/releases/latest")!
     static let latestReleasePage = URL(string: "https://github.com/\(repositorySlug)/releases/latest")!
+    static let upstreamRepository = URL(string: "https://github.com/ixiehao/LumaView")!
+    static let upstreamDeveloper = URL(string: "https://github.com/ixiehao")!
+    static let upstreamLicense = URL(string: "https://github.com/ixiehao/LumaView/blob/main/LICENSE")!
 
     static func website(for language: AppLanguage) -> URL {
         // The fork has no separate localized website; keep project links

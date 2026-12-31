@@ -693,7 +693,7 @@ final class LumaViewCoreTests: XCTestCase {
             preferences.set(language.rawValue, forKey: "luma.language")
             for appearance in [AppAppearance.light, .dark] {
                 preferences.set(appearance.rawValue, forKey: "luma.appearance")
-                for tab in 0...1 {
+                for tab in 0...2 {
                     let model = DefaultApplicationsModel(applicationURL: URL(fileURLWithPath: "/Applications/LumaView.app"), handler: handler)
                     model.refresh()
                     model.select(DefaultImageFormat.common[0], enabled: true)
@@ -714,6 +714,8 @@ final class LumaViewCoreTests: XCTestCase {
                     host.layoutSubtreeIfNeeded()
                     XCTAssertFalse(window.isVisible)
                     XCTAssertNil(window.toolbar, "Text navigation must not create an empty icon toolbar")
+                    XCTAssertEqual(host.fittingSize.width, 560, accuracy: 1)
+                    XCTAssertEqual(host.fittingSize.height, size.height, accuracy: 1)
                     let frameView = try XCTUnwrap(host.superview)
                     let bitmap = try XCTUnwrap(frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds))
                     frameView.cacheDisplay(in: frameView.bounds, to: bitmap)
@@ -2557,8 +2559,42 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(LumaAboutVersion(version: nil, build: "27").copyText, "LumaView2 27")
         XCTAssertNil(LumaAboutVersion(version: nil, build: nil).copyText)
         XCTAssertEqual(LumaViewProjectLinks.developer.absoluteString, "https://github.com/emotionalKode")
+        let current = LumaAboutVersion(bundle: .main)
+        XCTAssertEqual(current.number, "1.0.0")
+        XCTAssertEqual(current.build, "1")
+        XCTAssertEqual(L10n(language: .chinese).text("about.versionBuild", "1.0.0", "1"), "版本 1.0.0（1）")
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.lumaView.licenseText()).contains("Copyright (c) 2026 Xie Hao"))
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.tablerIcons.licenseText()).contains("Paweł Kuna"))
+    }
+
+    func testSettingsAboutCopyAndSourceLinksAreStableAcrossLanguages() throws {
+        XCTAssertEqual(LumaViewProjectLinks.repository.absoluteString,
+                       "https://github.com/emotionalKode/LumaView2")
+        XCTAssertEqual(LumaViewProjectLinks.issues.absoluteString,
+                       "https://github.com/emotionalKode/LumaView2/issues/new/choose")
+        XCTAssertEqual(LumaViewProjectLinks.upstreamRepository.absoluteString,
+                       "https://github.com/ixiehao/LumaView")
+        XCTAssertEqual(LumaViewProjectLinks.upstreamDeveloper.absoluteString,
+                       "https://github.com/ixiehao")
+        XCTAssertEqual(LumaViewProjectLinks.upstreamLicense.absoluteString,
+                       "https://github.com/ixiehao/LumaView/blob/main/LICENSE")
+        XCTAssertNotEqual(LumaViewProjectLinks.upstreamDeveloper, LumaViewProjectLinks.developer)
+
+        let chinese = L10n(language: .chinese)
+        XCTAssertEqual(chinese.text("settings.about"), "关于")
+        XCTAssertEqual(chinese.text("settings.about.intro"),
+                       "LumaView2 是一个长期独立维护的开源看图项目，专注于为 MacBook 触控板重新打磨轻量浏览体验。它是一个独立衍生项目，不是原版官方版本。")
+        XCTAssertTrue(chinese.text("settings.about.story").contains("ixiehao"))
+        XCTAssertTrue(chinese.text("settings.about.credits").contains("AI 编码助手协助"))
+        for language in AppLanguage.allCases where language != .automatic {
+            let l = L10n(language: language)
+            for key in ["settings.about.intro", "settings.about.story", "settings.about.credits"] {
+                let copy = l.text(key)
+                XCTAssertNotEqual(copy, key)
+                XCTAssertFalse(copy.contains("%"), "\(language.rawValue) \(key) must not contain format placeholders")
+                XCTAssertTrue(copy.contains("LumaView2") || copy.contains("emotionalKode"))
+            }
+        }
     }
 
     @MainActor

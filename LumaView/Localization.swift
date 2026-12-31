@@ -32,6 +32,8 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
         "pan.followFingers", "pan.reverse", "navigation.horizontal", "navigation.vertical",
         "settings.windowSize", "settings.windowSizeUnit", "settings.windowSizeHelp",
         "settings.imageTransition", "transition.crossfade", "transition.none",
+        "settings.about", "settings.about.intro", "settings.about.story", "settings.about.credits",
+        "about.upstream", "about.upstreamAuthor", "about.mitLicense",
         "about.menu", "about.description", "about.developer", "about.project", "about.feedback",
         "about.website", "about.source", "about.reportIssue", "about.license", "about.version", "about.versionBuild",
         "about.copyVersion", "about.versionCopied", "about.licenseUnavailable",
