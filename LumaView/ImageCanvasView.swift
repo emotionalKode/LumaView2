@@ -759,12 +759,21 @@ private struct HDRStatusBadgeIcon: View {
     let isEnhanced: Bool
 
     var body: some View {
-        Image("HDRBadge")
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
+        // Draw the badge with SwiftUI primitives instead of a catalog lookup.
+        // This keeps the status control visible in the Command Line Tools
+        // release build, which does not run actool, as well as in Xcode builds.
+        Text("HDR")
+            .font(.system(size: 7.2, weight: .black, design: .rounded))
+            .tracking(-0.2)
             .foregroundStyle(isEnhanced ? Color.primary : Color.secondary)
             .frame(width: 24, height: 13)
+            .overlay {
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .strokeBorder(
+                        isEnhanced ? Color.primary : Color.secondary,
+                        lineWidth: 1.15
+                    )
+            }
             .opacity(isEnhanced ? 1 : 0.62)
             .accessibilityHidden(true)
     }

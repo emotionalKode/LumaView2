@@ -15,6 +15,21 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.1.4 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Draw the bottom-bar HDR badge directly with SwiftUI text and border
+  primitives. This removes the Command Line Tools package’s dependency on
+  loading an uncompiled loose SVG and makes the clickable HDR control visibly
+  present.
+
+### 简体中文
+
+- 状态栏 HDR 徽标改为直接使用 SwiftUI 文本与边框绘制，消除命令行发布包对未编译松散 SVG 资源的依赖，使可点击的 HDR 图标实际可见。
+
 ## LumaView2 1.1.3 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
