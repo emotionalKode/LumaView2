@@ -104,18 +104,34 @@ zoom mapping.
   non-precise vertical wheel events switch to the next file when rolled down
   and to the previous file when rolled up, at both fit and zoomed states.
   Physical direction is normalized across Natural Scrolling. A 1-line trigger
-  threshold and 80 ms burst interval prevent a single detent from skipping
-  several files. Predominantly horizontal wheel events fall through to the
-  existing pan path. When the preference is off, coarse wheels retain the
-  previous zoomed-image pan behavior and never browse.
-- `luma.mouseDragZoomEnabled` defaults to `true`. A single left-button press
-  starts a candidate gesture; at least 3 points of vertical travel are needed
-  before it takes over the canvas. Dragging upward enlarges and dragging
+  threshold and 80 ms burst interval at the default level prevent a single
+  detent from skipping several files. Predominantly horizontal wheel events
+  fall through to the existing pan path. When the preference is off, coarse
+  wheels retain the previous zoomed-image pan behavior and never browse.
+- `luma.mouseWheelSensitivity` accepts levels 1–10 and defaults to 5. The
+  `MouseWheelSensitivity` mapping preserves the original 1-line distance and
+  80 ms interval at level 5. Lower levels increase the required distance (up
+  to 2 lines at level 1) and interval (272 ms); higher levels reduce them
+  (0.5 lines and about 6 ms at level 10). Changing the level resets partially
+  accumulated wheel travel so an in-flight burst cannot switch direction or
+  cross the old threshold.
+- `luma.mouseDragZoomEnabled` defaults to `true`, and
+  `luma.mouseZoomButton` defaults to `left`. The selected left or right button
+  starts a candidate zoom gesture; at least 3 points of vertical travel are
+  needed before it takes over the canvas. Dragging upward enlarges and dragging
   downward shrinks around the pressed point. Vertical travel of 180 points
   doubles or halves the starting zoom, and the target remains clamped to the
   shared 0.15–12 zoom range. Preview zoom is committed on mouse-up, cancelled
-  by a document or rotation change, and still takes precedence only on a
-  single click; double-click continues to fit the image.
+  by a document, rotation or button-role change, and the left double-click
+  continues to fit the image.
+- The mouse button not assigned to zoom becomes a hand tool. After 2 points of
+  drag it pushes the closed-hand cursor and moves the viewport from the press
+  state so content follows pointer travel on both axes, then clamps to the
+  configured canvas bounds. Pan direction for the hand always follows the
+  pointer; the trackpad pan-direction preference does not invert a hand drag.
+  The cursor is popped on mouse-up, document/rotation change, preference
+  disable and view removal. Double-click Fit is handled before button-role
+  dispatch, so it remains available if the left button is the hand.
 - Continuing previous at the first file or next at the last file keeps the
   selection unchanged and publishes a window-local transient status for 1.35
   seconds. The canvas presents it as a centered, non-hit-testing capsule

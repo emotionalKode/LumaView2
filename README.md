@@ -7,8 +7,9 @@
 > **Personal fork note:** This repository is a development fork of
 > `ixiehao/LumaView`, released independently as **LumaView2** with Bundle ID
 > `com.emotionalkode.lumaview2`. See [Fork changes](FORK_CHANGES.md) for the
-> added trackpad gestures, mouse-wheel browsing, left-drag zoom, configurable
-> canvas and unified window, boundary feedback, and image transition behavior.
+> added trackpad gestures, sensitivity-adjustable mouse-wheel browsing,
+> selectable zoom and hand-pan mouse buttons, configurable canvas and unified
+> window, boundary feedback, and image transition behavior.
 > Download links and the website
 > below belong to the **original upstream 2.0.1 release**, not to this fork's
 > unsigned preview builds.

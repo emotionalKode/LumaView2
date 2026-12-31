@@ -5,7 +5,9 @@ enum CanvasPreferenceKey {
     static let panDirection = "luma.canvasPanDirection"
     static let navigationAxis = "luma.trackpadNavigationAxis"
     static let mouseWheelNavigation = "luma.mouseWheelNavigationEnabled"
+    static let mouseWheelSensitivity = "luma.mouseWheelSensitivity"
     static let mouseDragZoom = "luma.mouseDragZoomEnabled"
+    static let mouseZoomButton = "luma.mouseZoomButton"
     static let canvasPaddingPercent = "luma.canvasPaddingPercent"
     static let windowContentWidth = "luma.unifiedWindowContentWidth"
     static let windowContentHeight = "luma.unifiedWindowContentHeight"
@@ -34,6 +36,77 @@ enum MouseDragZoomGeometry {
         guard verticalTravel.isFinite else { return startZoom }
         let exponent = min(max(-verticalTravel / pointsForZoomDoubling, -maximumExponent), maximumExponent)
         return ImageViewportGeometry.clampedZoom(startZoom * pow(2, exponent))
+    }
+}
+
+enum MouseZoomButton: String, CaseIterable, Identifiable, Sendable {
+    case left
+    case right
+
+    var id: String { rawValue }
+
+    var handButton: Self {
+        self == .left ? .right : .left
+    }
+}
+
+enum MouseHandPanGeometry {
+    static let activationDistance: CGFloat = 2
+
+    /// Moves the viewport so the image follows the hand exactly like content
+    /// dragged by a finger. The starting viewport prevents accumulated
+    /// rounding or clamp wind-up during a long drag.
+    static func state(
+        startingAt state: ImageViewportState,
+        pointerDelta: CGPoint,
+        imageSize: CGSize,
+        viewportSize: CGSize,
+        rotation: QuarterTurn,
+        canvasScale: CGFloat = 1
+    ) -> ImageViewportState {
+        let centerDelta = CanvasPanDirection.followFingers.centerDelta(
+            forPhysicalFingerDelta: pointerDelta
+        )
+        return ImageViewportGeometry.pannedState(
+            state,
+            byScrollingDelta: centerDelta,
+            imageSize: imageSize,
+            viewportSize: viewportSize,
+            rotation: rotation,
+            canvasScale: canvasScale
+        )
+    }
+}
+
+/// Maps the wheel sensitivity slider to the distance needed for one image
+/// step and the minimum interval between steps. The default level preserves
+/// the original one-line, 80 ms behavior.
+struct MouseWheelSensitivity: Equatable, Sendable {
+    static let minimumLevel = 1.0
+    static let maximumLevel = 10.0
+    static let defaultLevel = 5.0
+    static let `default` = MouseWheelSensitivity(level: defaultLevel)
+
+    let level: Double
+
+    init(level: Double) {
+        self.level = level.isFinite
+            ? min(max(level, Self.minimumLevel), Self.maximumLevel)
+            : Self.defaultLevel
+    }
+
+    var triggerDistance: CGFloat {
+        if level >= Self.defaultLevel {
+            return max(0.5, 1 - CGFloat(level - Self.defaultLevel) * 0.1)
+        }
+        return 1 + CGFloat(Self.defaultLevel - level) * 0.25
+    }
+
+    var minimumTriggerInterval: TimeInterval {
+        if level >= Self.defaultLevel {
+            return 0.08 * pow(0.6, level - Self.defaultLevel)
+        }
+        return 0.08 * (1 + 0.6 * (Self.defaultLevel - level))
     }
 }
 
@@ -444,16 +517,21 @@ struct TrackpadNavigationRecognizer: Sendable {
 
 /// Converts ordinary mouse-wheel events into deliberate previous/next steps.
 /// The canvas supplies a physical vertical delta normalized so that positive
-/// values mean downward wheel travel. A short quiet interval prevents one
-/// wheel detent reported as several events from skipping multiple images.
+/// values mean downward wheel travel. Configurable distance and timing prevent
+/// one wheel detent reported as several events from skipping multiple images.
 struct MouseWheelNavigationRecognizer: Sendable {
     typealias Direction = TrackpadNavigationRecognizer.Direction
 
-    static let triggerDistance: CGFloat = 1
-    static let minimumTriggerInterval: TimeInterval = 0.08
-
+    private var sensitivity = MouseWheelSensitivity.default
     private var accumulated: CGFloat = 0
     private var lastTriggerTime: TimeInterval?
+
+    mutating func setSensitivity(level: Double) {
+        let next = MouseWheelSensitivity(level: level)
+        guard next != sensitivity else { return }
+        sensitivity = next
+        reset()
+    }
 
     mutating func reset() {
         accumulated = 0
@@ -468,7 +546,7 @@ struct MouseWheelNavigationRecognizer: Sendable {
         if let lastTriggerTime {
             if timestamp < lastTriggerTime {
                 reset()
-            } else if timestamp - lastTriggerTime < Self.minimumTriggerInterval {
+            } else if timestamp - lastTriggerTime < sensitivity.minimumTriggerInterval {
                 return nil
             }
         }
@@ -480,7 +558,7 @@ struct MouseWheelNavigationRecognizer: Sendable {
             accumulated = 0
         }
         accumulated += deltaY
-        guard abs(accumulated) >= Self.triggerDistance else { return nil }
+        guard abs(accumulated) >= sensitivity.triggerDistance else { return nil }
 
         let direction: Direction = accumulated > 0 ? .next : .previous
         accumulated = 0

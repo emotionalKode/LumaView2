@@ -12,8 +12,12 @@ struct LumaSettingsView: View {
     @AppStorage(CanvasPreferenceKey.navigationAxis) private var navigationAxisRaw = TrackpadNavigationAxis.vertical.rawValue
     @AppStorage(CanvasPreferenceKey.mouseWheelNavigation)
     private var mouseWheelNavigationEnabled = CanvasPreferenceKey.defaultMouseWheelNavigationEnabled
+    @AppStorage(CanvasPreferenceKey.mouseWheelSensitivity)
+    private var mouseWheelSensitivity = MouseWheelSensitivity.defaultLevel
     @AppStorage(CanvasPreferenceKey.mouseDragZoom)
     private var mouseDragZoomEnabled = CanvasPreferenceKey.defaultMouseDragZoomEnabled
+    @AppStorage(CanvasPreferenceKey.mouseZoomButton)
+    private var mouseZoomButtonRaw = MouseZoomButton.left.rawValue
     @AppStorage(CanvasPreferenceKey.imageTransitionStyle)
     private var imageTransitionStyleRaw = ImageTransitionStyle.crossfade.rawValue
     @AppStorage(CanvasPreferenceKey.canvasPaddingPercent)
@@ -44,8 +48,18 @@ struct LumaSettingsView: View {
         return max(260, width)
     }
     private var settingsHeight: CGFloat {
-        if tab == 0 { return updateChecker.hasUpdate ? 680 : 640 }
+        if tab == 0 { return updateChecker.hasUpdate ? 720 : 680 }
         return 510
+    }
+    private var wheelSensitivitySliderValue: Binding<Double> {
+        Binding(
+            get: {
+                min(max(mouseWheelSensitivity,
+                        MouseWheelSensitivity.minimumLevel),
+                    MouseWheelSensitivity.maximumLevel)
+            },
+            set: { mouseWheelSensitivity = $0 }
+        )
     }
     private var windowSizeSliderValue: Binding<Double> {
         Binding(
@@ -96,150 +110,182 @@ struct LumaSettingsView: View {
     }
 
     private var generalSettings: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(spacing: 14) {
-                row("app.appearance") {
-                    Picker(l.text("app.appearance"), selection: $appearanceRaw) {
-                        ForEach(AppAppearance.allCases) { option in
-                            Text(l.appearanceName(option)).tag(option.rawValue)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(spacing: 14) {
+                    row("app.appearance") {
+                        Picker(l.text("app.appearance"), selection: $appearanceRaw) {
+                            ForEach(AppAppearance.allCases) { option in
+                                Text(l.appearanceName(option)).tag(option.rawValue)
+                            }
                         }
+                        .labelsHidden().pickerStyle(.menu)
+                        .accessibilityIdentifier("settings.appearance")
                     }
-                    .labelsHidden().pickerStyle(.menu)
-                    .accessibilityIdentifier("settings.appearance")
-                }
-                row("app.language") {
-                    Picker(l.text("app.language"), selection: $languageRaw) {
-                        ForEach(AppLanguage.menuOrder) { option in
-                            Text(l.languageName(option)).tag(option.rawValue)
+                    row("app.language") {
+                        Picker(l.text("app.language"), selection: $languageRaw) {
+                            ForEach(AppLanguage.menuOrder) { option in
+                                Text(l.languageName(option)).tag(option.rawValue)
+                            }
                         }
+                        .labelsHidden().pickerStyle(.menu)
+                        .accessibilityIdentifier("settings.language")
                     }
-                    .labelsHidden().pickerStyle(.menu)
-                    .accessibilityIdentifier("settings.language")
                 }
-            }
 
-            Divider()
+                Divider()
 
-            VStack(alignment: .leading, spacing: 10) {
-                Text(l.text("settings.mouseControls"))
-                    .font(.headline)
-                row("settings.mouseWheelNavigation") {
-                    Toggle("", isOn: $mouseWheelNavigationEnabled)
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                        .accessibilityLabel(l.text("settings.mouseWheelNavigation"))
-                        .accessibilityIdentifier("settings.mouseWheelNavigation")
-                        .help(l.text("settings.mouseWheelNavigationHelp"))
-                }
-                row("settings.mouseDragZoom") {
-                    Toggle("", isOn: $mouseDragZoomEnabled)
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                        .accessibilityLabel(l.text("settings.mouseDragZoom"))
-                        .accessibilityIdentifier("settings.mouseDragZoom")
-                        .help(l.text("settings.mouseDragZoomHelp"))
-                }
-            }
-
-            Divider()
-
-            VStack(spacing: 10) {
-                row("settings.panDirection") {
-                    Picker(l.text("settings.panDirection"), selection: $panDirectionRaw) {
-                        Text(l.text("pan.followFingers")).tag(CanvasPanDirection.followFingers.rawValue)
-                        Text(l.text("pan.reverse")).tag(CanvasPanDirection.reverse.rawValue)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(l.text("settings.mouseControls"))
+                        .font(.headline)
+                    row("settings.mouseWheelNavigation") {
+                        Toggle("", isOn: $mouseWheelNavigationEnabled)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .accessibilityLabel(l.text("settings.mouseWheelNavigation"))
+                            .accessibilityIdentifier("settings.mouseWheelNavigation")
+                            .help(l.text("settings.mouseWheelNavigationHelp"))
                     }
-                    .labelsHidden().pickerStyle(.menu)
-                    .accessibilityIdentifier("settings.panDirection")
-                }
-                row("settings.navigationGesture") {
-                    Picker(l.text("settings.navigationGesture"), selection: $navigationAxisRaw) {
-                        Text(l.text("navigation.vertical")).tag(TrackpadNavigationAxis.vertical.rawValue)
-                        Text(l.text("navigation.horizontal")).tag(TrackpadNavigationAxis.horizontal.rawValue)
-                    }
-                    .labelsHidden().pickerStyle(.menu)
-                    .accessibilityIdentifier("settings.navigationGesture")
-                }
-                row("settings.imageTransition") {
-                    Picker(l.text("settings.imageTransition"), selection: $imageTransitionStyleRaw) {
-                        Text(l.text("transition.crossfade")).tag(ImageTransitionStyle.crossfade.rawValue)
-                        Text(l.text("transition.none")).tag(ImageTransitionStyle.none.rawValue)
-                    }
-                    .labelsHidden().pickerStyle(.menu)
-                    .accessibilityIdentifier("settings.imageTransition")
-                }
-                row("settings.canvasPadding") {
-                    HStack(spacing: 8) {
-                        Slider(value: $canvasPaddingPercent, in: 0...100, step: 1)
-                            .accessibilityIdentifier("settings.canvasPadding")
-                            .help(l.text("settings.canvasPaddingHelp", Int(canvasPaddingPercent.rounded())))
-                        Text("\(Int(canvasPaddingPercent.rounded()))%")
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(width: 40, alignment: .trailing)
-                    }
-                }
-                row("settings.windowSize") {
-                    VStack(alignment: .trailing, spacing: 5) {
-                        Slider(value: windowSizeSliderValue, in: 560...1_600, step: 20)
-                            .accessibilityLabel(l.text("settings.windowSize"))
-                            .accessibilityIdentifier("settings.windowSizeSlider")
-                            .help(l.text("settings.windowSizeHelp"))
-                        HStack(spacing: 6) {
-                            TextField("", value: $windowContentWidth, format: .number)
-                                .textFieldStyle(.roundedBorder)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 64)
-                                .accessibilityIdentifier("settings.windowWidth")
-                            Text("×").foregroundStyle(.secondary)
-                            TextField("", value: $windowContentHeight, format: .number)
-                                .textFieldStyle(.roundedBorder)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 64)
-                                .accessibilityIdentifier("settings.windowHeight")
-                            Text(l.text("settings.windowSizeUnit"))
+                    row("settings.mouseWheelSensitivity") {
+                        HStack(spacing: 8) {
+                            Slider(value: wheelSensitivitySliderValue,
+                                   in: MouseWheelSensitivity.minimumLevel...MouseWheelSensitivity.maximumLevel,
+                                   step: 1)
+                                .disabled(!mouseWheelNavigationEnabled)
+                            .accessibilityLabel(l.text("settings.mouseWheelSensitivity"))
+                                .accessibilityIdentifier("settings.mouseWheelSensitivity")
+                                .help(l.text("settings.mouseWheelSensitivityHelp"))
+                            Text("\(Int(wheelSensitivitySliderValue.wrappedValue.rounded()))")
+                                .monospacedDigit()
                                 .foregroundStyle(.secondary)
+                                .frame(width: 40, alignment: .trailing)
+                        }
+                    }
+                    row("settings.mouseDragZoom") {
+                        Toggle("", isOn: $mouseDragZoomEnabled)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .accessibilityLabel(l.text("settings.mouseDragZoom"))
+                            .accessibilityIdentifier("settings.mouseDragZoom")
+                            .help(l.text("settings.mouseDragZoomHelp"))
+                    }
+                    row("settings.mouseButtonRole") {
+                        Picker(l.text("settings.mouseButtonRole"), selection: $mouseZoomButtonRaw) {
+                            Text(l.text("mouseButton.leftZoomRightHand"))
+                                .tag(MouseZoomButton.left.rawValue)
+                            Text(l.text("mouseButton.rightZoomLeftHand"))
+                                .tag(MouseZoomButton.right.rawValue)
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .disabled(!mouseDragZoomEnabled)
+                    .accessibilityLabel(l.text("settings.mouseButtonRole"))
+                        .accessibilityIdentifier("settings.mouseButtonRole")
+                        .help(l.text("settings.mouseButtonRoleHelp"))
+                    }
+                }
+
+                Divider()
+
+                VStack(spacing: 10) {
+                    row("settings.panDirection") {
+                        Picker(l.text("settings.panDirection"), selection: $panDirectionRaw) {
+                            Text(l.text("pan.followFingers")).tag(CanvasPanDirection.followFingers.rawValue)
+                            Text(l.text("pan.reverse")).tag(CanvasPanDirection.reverse.rawValue)
+                        }
+                        .labelsHidden().pickerStyle(.menu)
+                        .accessibilityIdentifier("settings.panDirection")
+                    }
+                    row("settings.navigationGesture") {
+                        Picker(l.text("settings.navigationGesture"), selection: $navigationAxisRaw) {
+                            Text(l.text("navigation.vertical")).tag(TrackpadNavigationAxis.vertical.rawValue)
+                            Text(l.text("navigation.horizontal")).tag(TrackpadNavigationAxis.horizontal.rawValue)
+                        }
+                        .labelsHidden().pickerStyle(.menu)
+                        .accessibilityIdentifier("settings.navigationGesture")
+                    }
+                    row("settings.imageTransition") {
+                        Picker(l.text("settings.imageTransition"), selection: $imageTransitionStyleRaw) {
+                            Text(l.text("transition.crossfade")).tag(ImageTransitionStyle.crossfade.rawValue)
+                            Text(l.text("transition.none")).tag(ImageTransitionStyle.none.rawValue)
+                        }
+                        .labelsHidden().pickerStyle(.menu)
+                        .accessibilityIdentifier("settings.imageTransition")
+                    }
+                    row("settings.canvasPadding") {
+                        HStack(spacing: 8) {
+                            Slider(value: $canvasPaddingPercent, in: 0...100, step: 1)
+                                .accessibilityIdentifier("settings.canvasPadding")
+                                .help(l.text("settings.canvasPaddingHelp", Int(canvasPaddingPercent.rounded())))
+                            Text("\(Int(canvasPaddingPercent.rounded()))%")
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .frame(width: 40, alignment: .trailing)
+                        }
+                    }
+                    row("settings.windowSize") {
+                        VStack(alignment: .trailing, spacing: 5) {
+                            Slider(value: windowSizeSliderValue, in: 560...1_600, step: 20)
+                                .accessibilityLabel(l.text("settings.windowSize"))
+                                .accessibilityIdentifier("settings.windowSizeSlider")
+                                .help(l.text("settings.windowSizeHelp"))
+                            HStack(spacing: 6) {
+                                TextField("", value: $windowContentWidth, format: .number)
+                                    .textFieldStyle(.roundedBorder)
+                                    .multilineTextAlignment(.trailing)
+                                    .frame(width: 64)
+                                    .accessibilityIdentifier("settings.windowWidth")
+                                Text("×").foregroundStyle(.secondary)
+                                TextField("", value: $windowContentHeight, format: .number)
+                                    .textFieldStyle(.roundedBorder)
+                                    .multilineTextAlignment(.trailing)
+                                    .frame(width: 64)
+                                    .accessibilityIdentifier("settings.windowHeight")
+                                Text(l.text("settings.windowSizeUnit"))
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
-            }
 
-            Divider()
+                Divider()
 
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Text(l.text("settings.currentVersion"))
-                    Text(installedVersion).foregroundStyle(.secondary)
-                    Spacer(minLength: 12)
-                    if updateChecker.isChecking { ProgressView().controlSize(.small) }
-                    Button(l.text(updateChecker.isChecking ? "update.checking" : "update.menu.check")) {
-                        Task { await updateChecker.checkForUpdate(force: true, announceResult: true) }
-                    }
-                    .accessibilityIdentifier("settings.checkForUpdates")
-                }
-                if let update = updateChecker.availableUpdate {
-                    HStack {
-                        if update.canInstallDirectly {
-                            Button(l.text("update.installNow")) { updateChecker.installAvailableUpdate() }
-                                .buttonStyle(.borderedProminent)
-                            Button(l.text("update.viewVersion")) { updateChecker.openDownloadPage() }
-                        } else {
-                            Button(l.text("update.menu.available", update.version)) { updateChecker.openDownloadPage() }
-                        }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Text(l.text("settings.currentVersion"))
+                        Text(installedVersion).foregroundStyle(.secondary)
                         Spacer(minLength: 12)
-                        if !update.canInstallDirectly {
-                        Button(l.text("button.downloadAndQuit")) {
-                            updateChecker.resolveDeferredUpdateAndQuit()
+                        if updateChecker.isChecking { ProgressView().controlSize(.small) }
+                        Button(l.text(updateChecker.isChecking ? "update.checking" : "update.menu.check")) {
+                            Task { await updateChecker.checkForUpdate(force: true, announceResult: true) }
                         }
-                                .help(l.text("update.quitHint"))
+                        .accessibilityIdentifier("settings.checkForUpdates")
+                    }
+                    if let update = updateChecker.availableUpdate {
+                        HStack {
+                            if update.canInstallDirectly {
+                                Button(l.text("update.installNow")) { updateChecker.installAvailableUpdate() }
+                                    .buttonStyle(.borderedProminent)
+                                Button(l.text("update.viewVersion")) { updateChecker.openDownloadPage() }
+                            } else {
+                                Button(l.text("update.menu.available", update.version)) { updateChecker.openDownloadPage() }
+                            }
+                            Spacer(minLength: 12)
+                            if !update.canInstallDirectly {
+                            Button(l.text("button.downloadAndQuit")) {
+                                updateChecker.resolveDeferredUpdateAndQuit()
+                            }
+                                    .help(l.text("update.quitHint"))
+                            }
                         }
                     }
+                    Text(l.text("settings.updatePrivacy"))
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(l.text("settings.updatePrivacy"))
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

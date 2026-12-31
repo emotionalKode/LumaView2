@@ -19,8 +19,14 @@
 "settings.mouseControls" = "鼠标操作";
 "settings.mouseWheelNavigation" = "滚轮切换图片";
 "settings.mouseWheelNavigationHelp" = "向上滚动切换到上一张图片，向下滚动切换到下一张图片。";
-"settings.mouseDragZoom" = "按住左键拖动缩放";
-"settings.mouseDragZoomHelp" = "在图片上按住鼠标左键，向上拖动放大，向下拖动缩小。";
+"settings.mouseWheelSensitivity" = "滚轮灵敏度";
+"settings.mouseWheelSensitivityHelp" = "调整滚轮翻图的灵敏度：数值越低需要滚动越多，数值越高响应越快。";
+"settings.mouseDragZoom" = "按住鼠标键拖动缩放";
+"settings.mouseDragZoomHelp" = "按住所选的鼠标键向上拖动放大，向下拖动缩小；另一个鼠标键会变成抓手，可按住拖动图片。";
+"settings.mouseButtonRole" = "放大与抓手按键";
+"settings.mouseButtonRoleHelp" = "选择用于拖动的放大按键，另一个按键会作为抓手，按住拖动可平移图片。";
+"mouseButton.leftZoomRightHand" = "左键放大，右键抓手";
+"mouseButton.rightZoomLeftHand" = "右键放大，左键抓手";
 "settings.about" = "关于";
 "settings.about.intro" = "LumaView2 是一个长期独立维护的开源看图项目，专注于为 MacBook 触控板重新打磨轻量浏览体验。它是一个独立衍生项目，不是原版官方版本。";
 "settings.about.story" = "原版 LumaView 由 ixiehao 创建。为了让双指切图、捏合缩放和连续浏览更自然，emotionalKode 从原版出发进行二开，加入了指针锚定缩放、可配置手势控制、统一窗口大小、画布缓冲、首尾边界提示和淡入淡出过渡。";

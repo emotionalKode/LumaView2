@@ -15,7 +15,9 @@ struct InteractiveImageView: NSViewRepresentable {
     let panDirection: CanvasPanDirection
     let navigationAxis: TrackpadNavigationAxis
     let mouseWheelNavigationEnabled: Bool
+    let mouseWheelSensitivity: Double
     let mouseDragZoomEnabled: Bool
+    let mouseZoomButton: MouseZoomButton
     let canvasScale: CGFloat
     let onZoomCommit: (CGFloat) -> Void
     let onPrevious: () -> Void
@@ -35,7 +37,9 @@ struct InteractiveImageView: NSViewRepresentable {
             panDirection: panDirection,
             navigationAxis: navigationAxis,
             mouseWheelNavigationEnabled: mouseWheelNavigationEnabled,
+            mouseWheelSensitivity: mouseWheelSensitivity,
             mouseDragZoomEnabled: mouseDragZoomEnabled,
+            mouseZoomButton: mouseZoomButton,
             canvasScale: canvasScale,
             onZoomCommit: onZoomCommit,
             onPrevious: onPrevious,
@@ -58,7 +62,9 @@ struct InteractiveImageView: NSViewRepresentable {
             panDirection: panDirection,
             navigationAxis: navigationAxis,
             mouseWheelNavigationEnabled: mouseWheelNavigationEnabled,
+            mouseWheelSensitivity: mouseWheelSensitivity,
             mouseDragZoomEnabled: mouseDragZoomEnabled,
+            mouseZoomButton: mouseZoomButton,
             canvasScale: canvasScale,
             onZoomCommit: onZoomCommit,
             onPrevious: onPrevious,
@@ -84,12 +90,18 @@ private struct DragZoomSession {
     let anchor: CGPoint
 }
 
+private struct HandPanSession {
+    let startPointer: CGPoint
+    let startViewport: ImageViewportState
+}
+
 /// Native canvas that draws the currently presented bitmap with an explicit
 /// normalized viewport. `magnify(with:)` anchors zoom below the pointer;
 /// `scrollWheel(with:)` pans while enlarged, recognizes one browsing swipe on
 /// the user's preferred axis while the canvas fits, and can turn wheel mice
-/// into previous/next steps. Holding the left button while dragging vertically
-/// provides a second pointer-anchored zoom gesture.
+/// into previous/next steps. Holding the configured mouse button while
+/// dragging vertically provides pointer-anchored zoom, while the other button
+/// becomes a hand that drags the image to pan.
 @MainActor
 final class TrackpadImageView: NSView {
     private var image: NSImage?
@@ -107,6 +119,7 @@ final class TrackpadImageView: NSView {
     private var navigationAxis: TrackpadNavigationAxis = .vertical
     private var mouseWheelNavigationEnabled = true
     private var mouseDragZoomEnabled = true
+    private var mouseZoomButton: MouseZoomButton = .left
     private var canvasScale: CGFloat = ImageViewportGeometry.canvasScale(
         forExtraPercent: ImageViewportGeometry.defaultCanvasPaddingPercent
     )
@@ -118,6 +131,9 @@ final class TrackpadImageView: NSView {
     private var magnificationStartState = ImageViewportState.centered
     private var dragZoomSession: DragZoomSession?
     private var isDragZooming = false
+    private var handPanSession: HandPanSession?
+    private var isHandPanning = false
+    private var handCursorIsPushed = false
     private var animatesTransitions = true
     private var transition: CanvasTransitionFrame?
     private var transitionTask: Task<Void, Never>?
@@ -149,7 +165,9 @@ final class TrackpadImageView: NSView {
         panDirection: CanvasPanDirection,
         navigationAxis: TrackpadNavigationAxis,
         mouseWheelNavigationEnabled: Bool,
+        mouseWheelSensitivity: Double,
         mouseDragZoomEnabled: Bool,
+        mouseZoomButton: MouseZoomButton,
         canvasScale: CGFloat,
         onZoomCommit: @escaping (CGFloat) -> Void,
         onPrevious: @escaping () -> Void,
@@ -171,6 +189,7 @@ final class TrackpadImageView: NSView {
         let didChangeDocument = self.documentURL != documentURL
         let didChangeRotation = self.rotation != rotation
         let didChangeCommittedZoom = abs(nextCommittedZoom - self.committedZoom) > 0.000_1
+        let didChangeZoomButton = self.mouseZoomButton != mouseZoomButton
         let previousFrame: CanvasTransitionFrame? = didChangeDocument
             ? self.image.flatMap { previousImage in
                 self.imageSize.map { previousSize in
@@ -184,7 +203,7 @@ final class TrackpadImageView: NSView {
                 }
             }
             : nil
-        let canAnimateTransition = animatesTransitions && !isMagnifying && !isDragZooming
+        let canAnimateTransition = animatesTransitions && !isMagnifying && !isDragZooming && !isHandPanning
 
         self.image = image
         if self.hdrPhoto?.source.identifier != hdrPhoto?.source.identifier {
@@ -201,14 +220,21 @@ final class TrackpadImageView: NSView {
         self.navigationAxis = navigationAxis
         self.mouseWheelNavigationEnabled = mouseWheelNavigationEnabled
         self.mouseDragZoomEnabled = mouseDragZoomEnabled
+        self.mouseZoomButton = mouseZoomButton
         self.canvasScale = nextCanvasScale
         self.animatesTransitions = animatesTransitions
         recognizer.setPreferredAxis(navigationAxis)
+        mouseWheelNavigator.setSensitivity(level: mouseWheelSensitivity)
         if !mouseWheelNavigationEnabled {
             mouseWheelNavigator.reset()
         }
         if !mouseDragZoomEnabled {
             cancelDragZoom()
+            cancelHandPan(restoring: true)
+        }
+        if didChangeZoomButton {
+            cancelDragZoom()
+            cancelHandPan(restoring: true)
         }
 
         if isMagnifying, didChangeDocument || didChangeRotation {
@@ -217,7 +243,10 @@ final class TrackpadImageView: NSView {
         if dragZoomSession != nil, didChangeDocument || didChangeRotation {
             cancelDragZoom()
         }
-        guard !isMagnifying, !isDragZooming else {
+        if handPanSession != nil, didChangeDocument || didChangeRotation {
+            cancelHandPan(restoring: true)
+        }
+        guard !isMagnifying, !isDragZooming, !isHandPanning else {
             // Animation frames and unrelated SwiftUI updates may arrive during
             // a pinch. Keep the live gesture state until it ends or cancels.
             self.rotation = rotation
@@ -253,7 +282,7 @@ final class TrackpadImageView: NSView {
     override func layout() {
         super.layout()
         hdrPresenter?.layer.frame = bounds
-        guard !isMagnifying, !isDragZooming, let imageSize else { return }
+        guard !isMagnifying, !isDragZooming, !isHandPanning, let imageSize else { return }
         // A live window resize changes the fit scale. The normalized center is
         // retained and clamped to the new scrollable range.
         viewport = ImageViewportGeometry.state(
@@ -308,6 +337,7 @@ final class TrackpadImageView: NSView {
             finishTransition()
             if isMagnifying { cancelMagnification() }
             cancelDragZoom()
+            cancelHandPan(restoring: true)
         }
         super.viewWillMove(toWindow: newWindow)
         if newWindow == nil {
@@ -366,26 +396,99 @@ final class TrackpadImageView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        handleMouseDown(button: .left, event: event)
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        handleMouseDown(button: .right, event: event)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        handleMouseDragged(button: .left, event: event)
+    }
+
+    override func rightMouseDragged(with event: NSEvent) {
+        handleMouseDragged(button: .right, event: event)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        handleMouseUp(button: .left, event: event)
+    }
+
+    override func rightMouseUp(with event: NSEvent) {
+        handleMouseUp(button: .right, event: event)
+    }
+
+    private func handleMouseDown(button: MouseZoomButton, event: NSEvent) {
         finishTransition()
-        if event.clickCount >= 2 {
+        if button == .left, event.clickCount >= 2 {
             cancelDragZoom()
+            cancelHandPan(restoring: false)
             onFit()
             return
         }
         guard mouseDragZoomEnabled, !isMagnifying else {
             cancelDragZoom()
-            super.mouseDown(with: event)
+            cancelHandPan(restoring: true)
+            forwardMouseDown(button, event: event)
             return
         }
-        beginDragZoom(with: event)
+        if button == mouseZoomButton {
+            cancelHandPan(restoring: true)
+            beginDragZoom(with: event)
+        } else {
+            cancelDragZoom()
+            beginHandPan(with: event)
+        }
     }
 
-    override func mouseDragged(with event: NSEvent) {
-        guard mouseDragZoomEnabled, !isMagnifying, let session = dragZoomSession,
-              let imageSize else {
-            super.mouseDragged(with: event)
+    private func handleMouseDragged(button: MouseZoomButton, event: NSEvent) {
+        guard mouseDragZoomEnabled, !isMagnifying else {
+            forwardMouseDragged(button, event: event)
             return
         }
+        if button == mouseZoomButton {
+            continueDragZoom(with: event)
+        } else {
+            continueHandPan(with: event)
+        }
+    }
+
+    private func handleMouseUp(button: MouseZoomButton, event: NSEvent) {
+        guard mouseDragZoomEnabled, !isMagnifying else {
+            forwardMouseUp(button, event: event)
+            return
+        }
+        if button == mouseZoomButton {
+            endDragZoom(event: event, button: button)
+        } else {
+            endHandPan(event: event, button: button)
+        }
+    }
+
+    private func forwardMouseDown(_ button: MouseZoomButton, event: NSEvent) {
+        switch button {
+        case .left: super.mouseDown(with: event)
+        case .right: super.rightMouseDown(with: event)
+        }
+    }
+
+    private func forwardMouseDragged(_ button: MouseZoomButton, event: NSEvent) {
+        switch button {
+        case .left: super.mouseDragged(with: event)
+        case .right: super.rightMouseDragged(with: event)
+        }
+    }
+
+    private func forwardMouseUp(_ button: MouseZoomButton, event: NSEvent) {
+        switch button {
+        case .left: super.mouseUp(with: event)
+        case .right: super.rightMouseUp(with: event)
+        }
+    }
+
+    private func continueDragZoom(with event: NSEvent) {
+        guard let session = dragZoomSession, let imageSize else { return }
         let pointer = convert(event.locationInWindow, from: nil)
         let verticalTravel = pointer.y - session.startPointer.y
         guard isDragZooming || abs(verticalTravel) >= MouseDragZoomGeometry.activationDistance else {
@@ -416,9 +519,9 @@ final class TrackpadImageView: NSView {
         needsDisplay = true
     }
 
-    override func mouseUp(with event: NSEvent) {
+    private func endDragZoom(event: NSEvent, button: MouseZoomButton) {
         guard let session = dragZoomSession else {
-            super.mouseUp(with: event)
+            forwardMouseUp(button, event: event)
             return
         }
         dragZoomSession = nil
@@ -467,6 +570,76 @@ final class TrackpadImageView: NSView {
         needsDisplay = true
     }
 
+    private func beginHandPan(with event: NSEvent) {
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        let pointer = convert(event.locationInWindow, from: nil)
+        handPanSession = HandPanSession(startPointer: pointer, startViewport: viewport)
+        isHandPanning = false
+    }
+
+    private func continueHandPan(with event: NSEvent) {
+        guard let session = handPanSession, let imageSize else { return }
+        let pointer = convert(event.locationInWindow, from: nil)
+        let delta = CGPoint(
+            x: pointer.x - session.startPointer.x,
+            y: pointer.y - session.startPointer.y
+        )
+        guard isHandPanning
+            || max(abs(delta.x), abs(delta.y)) >= MouseHandPanGeometry.activationDistance else {
+            return
+        }
+        if !isHandPanning {
+            isHandPanning = true
+            finishTransition()
+            recognizer.reset()
+            pushClosedHandCursor()
+        }
+        let next = MouseHandPanGeometry.state(
+            startingAt: session.startViewport,
+            pointerDelta: delta,
+            imageSize: imageSize,
+            viewportSize: bounds.size,
+            rotation: rotation,
+            canvasScale: canvasScale
+        )
+        guard next != viewport else { return }
+        viewport = next
+        needsDisplay = true
+    }
+
+    private func endHandPan(event: NSEvent, button: MouseZoomButton) {
+        guard handPanSession != nil else {
+            forwardMouseUp(button, event: event)
+            return
+        }
+        handPanSession = nil
+        isHandPanning = false
+        popClosedHandCursor()
+    }
+
+    private func cancelHandPan(restoring: Bool) {
+        let session = handPanSession
+        let wasPanning = isHandPanning
+        handPanSession = nil
+        isHandPanning = false
+        popClosedHandCursor()
+        guard restoring, wasPanning, let session else { return }
+        viewport = session.startViewport
+        needsDisplay = true
+    }
+
+    private func pushClosedHandCursor() {
+        guard !handCursorIsPushed else { return }
+        NSCursor.closedHand.push()
+        handCursorIsPushed = true
+    }
+
+    private func popClosedHandCursor() {
+        guard handCursorIsPushed else { return }
+        NSCursor.pop()
+        handCursorIsPushed = false
+    }
+
     private func updatePointer(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         lastPointer = bounds.contains(point) ? point : nil
@@ -497,6 +670,7 @@ final class TrackpadImageView: NSView {
     private func beginMagnification(with event: NSEvent) {
         guard let imageSize else { return }
         cancelDragZoom()
+        cancelHandPan(restoring: true)
         finishTransition()
         let pointer = convert(event.locationInWindow, from: nil)
         magnificationStartState = viewport
@@ -558,7 +732,7 @@ final class TrackpadImageView: NSView {
 
     override func scrollWheel(with event: NSEvent) {
         guard let imageSize, bounds.width > 0, bounds.height > 0 else { return }
-        guard !isMagnifying, !isDragZooming else { return }
+        guard !isMagnifying, !isDragZooming, !isHandPanning else { return }
 
         if mouseWheelNavigationEnabled,
            !event.hasPreciseScrollingDeltas,

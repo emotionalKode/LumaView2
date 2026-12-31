@@ -699,7 +699,7 @@ final class LumaViewCoreTests: XCTestCase {
                     model.refresh()
                     model.select(DefaultImageFormat.common[0], enabled: true)
                     model.select(DefaultImageFormat.common[1], enabled: true)
-                    let size = CGSize(width: 560, height: tab == 0 ? 640 : 510)
+                    let size = CGSize(width: 560, height: tab == 0 ? 680 : 510)
                     let root = LumaSettingsView(updateChecker: UpdateChecker(defaults: preferences), defaultApplications: model, initialTab: tab)
                         .defaultAppStorage(preferences)
                     let host = NSHostingView(rootView: root)
@@ -2715,7 +2715,10 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(L10n(language: .chinese).text("toolbar.info"), "图片信息")
         XCTAssertEqual(L10n(language: .chinese).text("settings.mouseControls"), "鼠标操作")
         XCTAssertEqual(L10n(language: .chinese).text("settings.mouseWheelNavigation"), "滚轮切换图片")
-        XCTAssertEqual(L10n(language: .chinese).text("settings.mouseDragZoom"), "按住左键拖动缩放")
+        XCTAssertEqual(L10n(language: .chinese).text("settings.mouseWheelSensitivity"), "滚轮灵敏度")
+        XCTAssertEqual(L10n(language: .chinese).text("settings.mouseDragZoom"), "按住鼠标键拖动缩放")
+        XCTAssertEqual(L10n(language: .chinese).text("mouseButton.leftZoomRightHand"), "左键放大，右键抓手")
+        XCTAssertEqual(L10n(language: .chinese).text("mouseButton.rightZoomLeftHand"), "右键放大，左键抓手")
         XCTAssertEqual(L10n(language: .chinese).text("toolbar.rotateLeft"), "向左旋转")
         XCTAssertEqual(L10n(language: .japanese).text("system.menu.file"), "ファイル")
         XCTAssertEqual(L10n(language: .japanese).text("toolbar.next"), "次の画像（→）")
@@ -4192,6 +4195,35 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(invalid.consume(verticalDelta: 1, timestamp: 31), .next)
     }
 
+    func testMouseWheelSensitivityAdjustsDistanceAndBurstInterval() {
+        let low = MouseWheelSensitivity(level: 1)
+        let standard = MouseWheelSensitivity.default
+        let high = MouseWheelSensitivity(level: 10)
+        XCTAssertEqual(standard.triggerDistance, 1, accuracy: 0.000_001)
+        XCTAssertEqual(standard.minimumTriggerInterval, 0.08, accuracy: 0.000_001)
+        XCTAssertGreaterThan(low.triggerDistance, standard.triggerDistance)
+        XCTAssertLessThan(high.triggerDistance, standard.triggerDistance)
+        XCTAssertGreaterThan(low.minimumTriggerInterval, standard.minimumTriggerInterval)
+        XCTAssertLessThan(high.minimumTriggerInterval, standard.minimumTriggerInterval)
+        XCTAssertEqual(MouseWheelSensitivity(level: -20).level, MouseWheelSensitivity.minimumLevel)
+        XCTAssertEqual(MouseWheelSensitivity(level: 200).level, MouseWheelSensitivity.maximumLevel)
+        XCTAssertEqual(MouseWheelSensitivity(level: .nan).level, MouseWheelSensitivity.defaultLevel)
+
+        var lowRecognizer = MouseWheelNavigationRecognizer()
+        lowRecognizer.setSensitivity(level: 1)
+        XCTAssertNil(lowRecognizer.consume(verticalDelta: 1, timestamp: 100))
+        XCTAssertEqual(lowRecognizer.consume(verticalDelta: 1, timestamp: 100.01), .next)
+        XCTAssertNil(lowRecognizer.consume(verticalDelta: 1, timestamp: 100.10),
+                     "Low sensitivity must keep a longer burst interval")
+        XCTAssertNil(lowRecognizer.consume(verticalDelta: 1, timestamp: 100.30))
+        XCTAssertEqual(lowRecognizer.consume(verticalDelta: 1, timestamp: 100.31), .next)
+
+        var highRecognizer = MouseWheelNavigationRecognizer()
+        highRecognizer.setSensitivity(level: 10)
+        XCTAssertEqual(highRecognizer.consume(verticalDelta: 0.5, timestamp: 200), .next)
+        XCTAssertEqual(highRecognizer.consume(verticalDelta: -0.5, timestamp: 200.01), .previous)
+    }
+
     func testMouseDragZoomUsesUpwardTravelToEnlargeAndClampsLimits() {
         XCTAssertEqual(MouseDragZoomGeometry.zoom(startingAt: 1, verticalTravel: -180),
                        2, accuracy: 0.000_001)
@@ -4207,6 +4239,43 @@ final class LumaViewCoreTests: XCTestCase {
                        2, accuracy: 0.000_001)
         XCTAssertEqual(CanvasPreferenceKey.defaultMouseWheelNavigationEnabled, true)
         XCTAssertEqual(CanvasPreferenceKey.defaultMouseDragZoomEnabled, true)
+        XCTAssertEqual(MouseWheelSensitivity.defaultLevel, 5)
+        XCTAssertEqual(MouseZoomButton.left.handButton, .right)
+        XCTAssertEqual(MouseZoomButton.right.handButton, .left)
+    }
+
+    func testMouseHandPanningFollowsPointerAndClampsToCanvas() throws {
+        let image = CGSize(width: 1_600, height: 1_200)
+        let viewport = CGSize(width: 800, height: 600)
+        let start = ImageViewportState(zoom: 2, center: CGPoint(x: 0.5, y: 0.5))
+        let startRect = try XCTUnwrap(ImageViewportGeometry.imageRect(
+            imageSize: image, viewportSize: viewport, rotation: .zero, state: start
+        ))
+        let moved = MouseHandPanGeometry.state(
+            startingAt: start,
+            pointerDelta: CGPoint(x: 40, y: 20),
+            imageSize: image,
+            viewportSize: viewport,
+            rotation: .zero
+        )
+        let movedRect = try XCTUnwrap(ImageViewportGeometry.imageRect(
+            imageSize: image, viewportSize: viewport, rotation: .zero, state: moved
+        ))
+        XCTAssertEqual(movedRect.minX - startRect.minX, 40, accuracy: 0.000_001)
+        XCTAssertEqual(movedRect.minY - startRect.minY, 20, accuracy: 0.000_001)
+
+        let clamped = MouseHandPanGeometry.state(
+            startingAt: start,
+            pointerDelta: CGPoint(x: -100_000, y: 100_000),
+            imageSize: image,
+            viewportSize: viewport,
+            rotation: .zero
+        )
+        let clampedRect = try XCTUnwrap(ImageViewportGeometry.imageRect(
+            imageSize: image, viewportSize: viewport, rotation: .zero, state: clamped
+        ))
+        XCTAssertEqual(clampedRect.maxX, viewport.width, accuracy: 0.000_001)
+        XCTAssertEqual(clampedRect.minY, 0, accuracy: 0.000_001)
     }
 
     @MainActor

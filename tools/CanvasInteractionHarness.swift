@@ -284,6 +284,34 @@ struct CanvasInteractionHarness {
         try require(wheel.consume(verticalDelta: 2, timestamp: 10.02) == nil, "wheel burst skipped an image")
         try require(wheel.consume(verticalDelta: -1, timestamp: 10.09) == .previous, "upward wheel did not go back")
 
+        let lowSensitivity = MouseWheelSensitivity(level: 1)
+        let standardSensitivity = MouseWheelSensitivity.default
+        let highSensitivity = MouseWheelSensitivity(level: 10)
+        try require(lowSensitivity.triggerDistance > standardSensitivity.triggerDistance,
+                    "low sensitivity did not require more travel")
+        try require(highSensitivity.triggerDistance < standardSensitivity.triggerDistance,
+                    "high sensitivity did not reduce travel")
+        try require(lowSensitivity.minimumTriggerInterval > standardSensitivity.minimumTriggerInterval,
+                    "low sensitivity did not slow repeats")
+        try require(highSensitivity.minimumTriggerInterval < standardSensitivity.minimumTriggerInterval,
+                    "high sensitivity did not speed repeats")
+
+        var lowWheel = MouseWheelNavigationRecognizer()
+        lowWheel.setSensitivity(level: 1)
+        try require(lowWheel.consume(verticalDelta: 1, timestamp: 100) == nil,
+                    "low sensitivity triggered on one line")
+        try require(lowWheel.consume(verticalDelta: 1, timestamp: 100.01) == .next,
+                    "low sensitivity did not trigger after two lines")
+        try require(lowWheel.consume(verticalDelta: 1, timestamp: 100.10) == nil,
+                    "low sensitivity ignored its longer interval")
+
+        var highWheel = MouseWheelNavigationRecognizer()
+        highWheel.setSensitivity(level: 10)
+        try require(highWheel.consume(verticalDelta: 0.5, timestamp: 200) == .next,
+                    "high sensitivity did not accept a small step")
+        try require(highWheel.consume(verticalDelta: -0.5, timestamp: 200.01) == .previous,
+                    "high sensitivity did not accept a rapid reverse")
+
         var reversal = MouseWheelNavigationRecognizer()
         try require(reversal.consume(verticalDelta: 0.6, timestamp: 20) == nil, "reversal setup advanced")
         try require(reversal.consume(verticalDelta: -0.8, timestamp: 20.01) == nil, "reversal did not reset")
@@ -304,6 +332,27 @@ struct CanvasInteractionHarness {
                          ImageViewportState.minimumZoom, "drag minimum zoom")
         try requireClose(MouseDragZoomGeometry.zoom(startingAt: 2, verticalTravel: .nan),
                          2, "invalid drag travel")
+
+        try require(MouseZoomButton.left.handButton == .right, "left zoom did not assign right hand")
+        try require(MouseZoomButton.right.handButton == .left, "right zoom did not assign left hand")
+        let image = CGSize(width: 1_600, height: 1_200)
+        let viewport = CGSize(width: 800, height: 600)
+        let start = ImageViewportState(zoom: 2, center: CGPoint(x: 0.5, y: 0.5))
+        let startRect = try requireUnwrap(ImageViewportGeometry.imageRect(
+            imageSize: image, viewportSize: viewport, rotation: .zero, state: start
+        ), "hand start rect")
+        let moved = MouseHandPanGeometry.state(
+            startingAt: start,
+            pointerDelta: CGPoint(x: 40, y: 20),
+            imageSize: image,
+            viewportSize: viewport,
+            rotation: .zero
+        )
+        let movedRect = try requireUnwrap(ImageViewportGeometry.imageRect(
+            imageSize: image, viewportSize: viewport, rotation: .zero, state: moved
+        ), "hand moved rect")
+        try requireClose(movedRect.minX - startRect.minX, 40, "hand pan x follows pointer")
+        try requireClose(movedRect.minY - startRect.minY, 20, "hand pan y follows pointer")
     }
 
     private static func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {
