@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Build ad-hoc development app
-        shell: zsh
+        shell: bash
         run: |
           set -euo pipefail
           derived_data="$RUNNER_TEMP/lumaview-trackpad-derived"
