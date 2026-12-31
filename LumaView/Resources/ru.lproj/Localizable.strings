@@ -223,9 +223,8 @@
 "window.openingBatch" = "Открытие новых окон (%lld)…";
 "menu.showHDR" = "Показывать HDR";
 "hdr.toggleHelp" = "Включить или выключить отображение изображений в формате HDR";
-"hdr.badge.active" = "HDR";
-"hdr.badge.sdr" = "HDR · экран SDR";
-"hdr.badge.sdrSuffix" = "SDR";
+"hdr.switch.on" = "Вкл.";
+"hdr.switch.off" = "Выкл.";
 "metadata.dynamicRange" = "Динамический диапазон";
 "metadata.hdrDisplay" = "Отображение HDR";
 "hdr.kind.gainMap" = "HDR с картой усиления";

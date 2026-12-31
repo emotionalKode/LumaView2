@@ -223,9 +223,8 @@
 "window.openingBatch" = "새 윈도우 %lld개를 여는 중…";
 "menu.showHDR" = "HDR 표시";
 "hdr.toggleHelp" = "이미지의 HDR 표시를 켜거나 끕니다";
-"hdr.badge.active" = "HDR";
-"hdr.badge.sdr" = "HDR · SDR 표시";
-"hdr.badge.sdrSuffix" = "SDR";
+"hdr.switch.on" = "켜짐";
+"hdr.switch.off" = "꺼짐";
 "metadata.dynamicRange" = "동적 범위";
 "metadata.hdrDisplay" = "HDR 표시";
 "hdr.kind.gainMap" = "게인 맵 HDR";

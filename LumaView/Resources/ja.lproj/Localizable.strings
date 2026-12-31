@@ -223,9 +223,8 @@
 "window.openingBatch" = "新しいウインドウを %lld 件開いています…";
 "menu.showHDR" = "HDR を表示";
 "hdr.toggleHelp" = "画像の HDR 表示をオンまたはオフにします";
-"hdr.badge.active" = "HDR";
-"hdr.badge.sdr" = "HDR · SDR 表示";
-"hdr.badge.sdrSuffix" = "SDR";
+"hdr.switch.on" = "オン";
+"hdr.switch.off" = "オフ";
 "metadata.dynamicRange" = "ダイナミックレンジ";
 "metadata.hdrDisplay" = "HDR 表示";
 "hdr.kind.gainMap" = "ゲインマップ HDR";

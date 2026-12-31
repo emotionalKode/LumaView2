@@ -223,9 +223,8 @@
 "window.openingBatch" = "Ouverture de %lld nouvelles fenêtres…";
 "menu.showHDR" = "Afficher HDR";
 "hdr.toggleHelp" = "Activer ou désactiver l’affichage HDR des images";
-"hdr.badge.active" = "HDR";
-"hdr.badge.sdr" = "HDR · affichage SDR";
-"hdr.badge.sdrSuffix" = "SDR";
+"hdr.switch.on" = "Activé";
+"hdr.switch.off" = "Désactivé";
 "metadata.dynamicRange" = "Plage dynamique";
 "metadata.hdrDisplay" = "Affichage HDR";
 "hdr.kind.gainMap" = "HDR à carte de gain";

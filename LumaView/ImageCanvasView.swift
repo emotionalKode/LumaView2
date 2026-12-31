@@ -548,24 +548,19 @@ struct ImageCanvasView: View {
                 statusDot
                 Text(absoluteZoomPercent.map { "\($0)%" } ?? "—")
                     .monospacedDigit()
-                if let hdrLabel = hdrStatusText {
+                if showsHDRToggle {
                     statusDot
                     Button {
                         browser.toggleHDRDisplay()
                     } label: {
-                        HStack(spacing: 3) {
-                            HDRStatusBadgeIcon(
-                                isEnhanced: browser.hdrDisplayOutcome?.isEnhanced == true
-                            )
-                            if browser.hdrDisplayOutcome?.isEnhanced != true {
-                                Text(l.text("hdr.badge.sdrSuffix"))
-                                    .fontWeight(.semibold)
-                            }
-                        }
+                        HDRStatusBadgeIcon(isOn: browser.showsHDR)
                     }
                     .buttonStyle(.plain)
                     .help(l.text("hdr.toggleHelp"))
-                    .accessibilityLabel(hdrLabel)
+                    .accessibilityLabel(l.text("menu.showHDR"))
+                    .accessibilityValue(
+                        l.text(browser.showsHDR ? "hdr.switch.on" : "hdr.switch.off")
+                    )
                     .accessibilityIdentifier("image.hdrToggle")
                 }
                 if let message = browser.displayStatusMessage(l) {
@@ -582,7 +577,7 @@ struct ImageCanvasView: View {
         // A combined status line gives VoiceOver one concise announcement and
         // gives the multi-window UI gate a stable way to wait for folder
         // indexing before it sends a navigation command.
-        .accessibilityElement(children: hdrStatusText == nil ? .combine : .contain)
+        .accessibilityElement(children: showsHDRToggle ? .contain : .combine)
         .accessibilityIdentifier("image.status")
         .accessibilityLabel(browser.statusAccessibilityLabel(l))
         .accessibilityValue(absoluteZoomPercent.map { "\($0)%" } ?? "")
@@ -592,10 +587,8 @@ struct ImageCanvasView: View {
         Circle().fill(.secondary.opacity(0.45)).frame(width: 2.5, height: 2.5)
     }
 
-    private var hdrStatusText: String? {
-        guard browser.hdrPhotoDescription != nil,
-              let outcome = browser.hdrDisplayOutcome else { return nil }
-        return l.text(outcome.isEnhanced ? "hdr.badge.active" : "hdr.badge.sdr")
+    private var showsHDRToggle: Bool {
+        browser.hdrPhotoDescription != nil
     }
 
     /// `zoom == 1` means “fit this window”; it is not inherently 100%. The value shown
@@ -756,7 +749,7 @@ struct ImageCanvasView: View {
 /// for every recognized HDR photo; dimming and the adjacent SDR qualifier make
 /// fallback states clear while preserving the same click target.
 private struct HDRStatusBadgeIcon: View {
-    let isEnhanced: Bool
+    let isOn: Bool
 
     var body: some View {
         // Draw the badge with SwiftUI primitives instead of a catalog lookup.
@@ -765,16 +758,16 @@ private struct HDRStatusBadgeIcon: View {
         Text("HDR")
             .font(.system(size: 7.2, weight: .black, design: .rounded))
             .tracking(-0.2)
-            .foregroundStyle(isEnhanced ? Color.primary : Color.secondary)
+            .foregroundStyle(isOn ? Color.primary : Color.secondary)
             .frame(width: 24, height: 13)
             .overlay {
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
                     .strokeBorder(
-                        isEnhanced ? Color.primary : Color.secondary,
+                        isOn ? Color.primary : Color.secondary,
                         lineWidth: 1.15
                     )
             }
-            .opacity(isEnhanced ? 1 : 0.62)
+            .opacity(isOn ? 1 : 0.48)
             .accessibilityHidden(true)
     }
 }

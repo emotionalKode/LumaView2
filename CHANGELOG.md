@@ -15,6 +15,23 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.1.5 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Turn the bottom-bar HDR badge into a pure on/off switch: it is bright when
+  the saved HDR preference is on and dim after clicking it off. The adjacent
+  `SDR` text is removed.
+- Announce switch state as On/Off for VoiceOver while retaining the same
+  hardware-aware EDR fallback when a display cannot show HDR.
+
+### 简体中文
+
+- 下方状态栏 HDR 徽标改为纯开关：保存的 HDR 偏好开启时高亮，点击关闭后变暗；移除旁边的 `SDR` 文字。
+- VoiceOver 会读出开关的“开／关”状态；显示器不支持 HDR 时仍按硬件能力降级显示。
+
 ## LumaView2 1.1.4 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

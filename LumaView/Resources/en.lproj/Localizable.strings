@@ -223,9 +223,8 @@
 "window.openingBatch" = "Opening %lld new windows…";
 "menu.showHDR" = "Show HDR";
 "hdr.toggleHelp" = "Turn HDR image display on or off";
-"hdr.badge.active" = "HDR";
-"hdr.badge.sdr" = "HDR · SDR display";
-"hdr.badge.sdrSuffix" = "SDR";
+"hdr.switch.on" = "On";
+"hdr.switch.off" = "Off";
 "metadata.dynamicRange" = "Dynamic range";
 "metadata.hdrDisplay" = "HDR display";
 "hdr.kind.gainMap" = "Gain map HDR";

@@ -223,9 +223,8 @@
 "window.openingBatch" = "正在打开 %lld 个新窗口…";
 "menu.showHDR" = "显示 HDR";
 "hdr.toggleHelp" = "打开或关闭图像的 HDR 显示";
-"hdr.badge.active" = "HDR";
-"hdr.badge.sdr" = "HDR · SDR 显示";
-"hdr.badge.sdrSuffix" = "SDR";
+"hdr.switch.on" = "开";
+"hdr.switch.off" = "关";
 "metadata.dynamicRange" = "动态范围";
 "metadata.hdrDisplay" = "HDR 显示";
 "hdr.kind.gainMap" = "增益图 HDR";
