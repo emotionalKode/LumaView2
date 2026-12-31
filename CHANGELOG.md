@@ -15,6 +15,25 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.1.6 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Stabilize the bottom canvas status capsule while switching images: its width
+  now depends only on the window, and the filename absorbs text-length changes.
+- Give folder position and zoom fixed cells and reserve the HDR toggle’s slot,
+  so crossing between HDR and SDR photos no longer moves neighboring metadata.
+- Show a compact ellipsis in the position cell while indexing instead of
+  changing the capsule width with the localized progress sentence.
+
+### 简体中文
+
+- 切换图片时固定底部状态胶囊：宽度只随窗口大小变化，文件名区域吸收不同长度的变化。
+- 为文件夹位置和缩放值分配固定单元格，并为 HDR 开关预留位置；在 HDR 与普通照片之间切换时，相邻信息不再左右移动。
+- 扫描文件夹期间位置单元格显示简洁省略号，不再因本地化的进度句子长度改变状态栏布局。
+
 ## LumaView2 1.1.5 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

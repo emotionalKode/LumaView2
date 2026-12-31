@@ -254,7 +254,10 @@ struct ImageCanvasView: View {
 
                 VStack {
                     Spacer()
-                    statusLine(absoluteZoomPercent: renderedZoomPercent)
+                    statusLine(
+                        absoluteZoomPercent: renderedZoomPercent,
+                        availableWidth: geometry.size.width
+                    )
                         .opacity(showsStatus ? 1 : 0)
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: showsStatus)
                         .allowsHitTesting(showsStatus)
@@ -499,7 +502,7 @@ struct ImageCanvasView: View {
         .accessibilityIdentifier("canvas.unavailable.\(selected.name)")
     }
 
-    private func statusLine(absoluteZoomPercent: Int?) -> some View {
+    private func statusLine(absoluteZoomPercent: Int?, availableWidth: CGFloat) -> some View {
         VStack(spacing: 2) {
             if browser.hasMultiplePDFPages {
                 HStack(spacing: 8) {
@@ -528,6 +531,10 @@ struct ImageCanvasView: View {
             }
             fileStatusLine(absoluteZoomPercent: absoluteZoomPercent)
         }
+        // Keep the capsule anchored while filenames, positions, zoom values and
+        // HDR availability change during navigation. Only window resizing may
+        // change its width.
+        .frame(width: statusContentWidth(in: availableWidth))
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
@@ -541,28 +548,25 @@ struct ImageCanvasView: View {
                 Text(selected.name)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if !browser.hasMultiplePDFPages {
                     statusDot
-                    Text(browser.folderPosition(l)).monospacedDigit()
+                    Text(browser.isScanning ? "…" : browser.folderPosition(l))
+                        .monospacedDigit()
+                        .frame(width: 54, alignment: .center)
                 }
                 statusDot
                 Text(absoluteZoomPercent.map { "\($0)%" } ?? "—")
                     .monospacedDigit()
-                if showsHDRToggle {
-                    statusDot
-                    Button {
-                        browser.toggleHDRDisplay()
-                    } label: {
-                        HDRStatusBadgeIcon(isOn: browser.showsHDR)
-                    }
-                    .buttonStyle(.plain)
-                    .help(l.text("hdr.toggleHelp"))
-                    .accessibilityLabel(l.text("menu.showHDR"))
-                    .accessibilityValue(
-                        l.text(browser.showsHDR ? "hdr.switch.on" : "hdr.switch.off")
-                    )
-                    .accessibilityIdentifier("image.hdrToggle")
-                }
+                    .frame(width: 36, alignment: .trailing)
+                HDRSwitchSlot(
+                    isShown: showsHDRToggle,
+                    isOn: browser.showsHDR,
+                    help: l.text("hdr.toggleHelp"),
+                    label: l.text("menu.showHDR"),
+                    value: l.text(browser.showsHDR ? "hdr.switch.on" : "hdr.switch.off"),
+                    action: { browser.toggleHDRDisplay() }
+                )
                 if let message = browser.displayStatusMessage(l) {
                     statusDot
                     Text(message)
@@ -572,6 +576,7 @@ struct ImageCanvasView: View {
                 Text(message)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .font(.system(size: 10.5, weight: .medium, design: .rounded))
         .foregroundStyle(.secondary)
         // A combined status line gives VoiceOver one concise announcement and
@@ -589,6 +594,15 @@ struct ImageCanvasView: View {
 
     private var showsHDRToggle: Bool {
         browser.hdrPhotoDescription != nil
+    }
+
+    /// A fixed content width prevents the centered capsule from moving while
+    /// navigating. It still responds to resizing, with a compact minimum for
+    /// the smallest supported document windows.
+    private func statusContentWidth(in availableWidth: CGFloat) -> CGFloat {
+        guard availableWidth.isFinite, availableWidth > 0 else { return 340 }
+        let preferred = min(440, max(340, availableWidth * 0.42))
+        return min(preferred, max(280, availableWidth - 28))
     }
 
     /// `zoom == 1` means “fit this window”; it is not inherently 100%. The value shown
@@ -746,8 +760,7 @@ struct ImageCanvasView: View {
 }
 
 /// A dedicated vector badge rather than ordinary status text. It stays visible
-/// for every recognized HDR photo; dimming and the adjacent SDR qualifier make
-/// fallback states clear while preserving the same click target.
+/// for every recognized HDR photo and doubles as a bright/dim on-off control.
 private struct HDRStatusBadgeIcon: View {
     let isOn: Bool
 
@@ -769,6 +782,42 @@ private struct HDRStatusBadgeIcon: View {
             }
             .opacity(isOn ? 1 : 0.48)
             .accessibilityHidden(true)
+    }
+}
+
+/// Reserves the same trailing width for HDR and non-HDR neighbours. Without the
+/// reservation, crossing into an HDR photo would move the zoom and position
+/// fields even though the outer capsule itself had a fixed width.
+private struct HDRSwitchSlot: View {
+    let isShown: Bool
+    let isOn: Bool
+    let help: String
+    let label: String
+    let value: String
+    let action: () -> Void
+
+    var body: some View {
+        Group {
+            if isShown {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(.secondary.opacity(0.45))
+                        .frame(width: 2.5, height: 2.5)
+                    Button(action: action) {
+                        HDRStatusBadgeIcon(isOn: isOn)
+                    }
+                    .buttonStyle(.plain)
+                    .help(help)
+                    .accessibilityLabel(label)
+                    .accessibilityValue(value)
+                    .accessibilityIdentifier("image.hdrToggle")
+                }
+            } else {
+                Color.clear
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(width: 35, height: 18, alignment: .trailing)
     }
 }
 
