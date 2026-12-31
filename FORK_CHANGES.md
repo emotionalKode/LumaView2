@@ -237,6 +237,9 @@
 - `LumaView2 release build` 已在 `macos-15-intel` runner 上交叉编译 arm64
   并成功上传；产物已校验为 Mach-O arm64、ad-hoc 签名有效，Bundle ID、
   版本、Build、最低系统与 AppIcon 均正确。
+- `v1.0.3` Release 资产 `LumaView2-1.0.3-macOS-arm64-adhoc.zip` 为
+  1,934,152 字节，GitHub digest 与发布 SHA-256 均为
+  `51637e2bf9f843739d2aeee98da151b6f8c7ca6aeaa3f4d26a885354ff9b2347`。
 - 本机没有完整 Xcode，因此未在本地执行完整 `xcodebuild` XCTest / XCUITest。
 - 触控板最终手感、真实惯性强度和不同 macOS 版本上的手势阶段仍需真机继续验收。
 
