@@ -212,15 +212,17 @@
   - 首尾提示居中显示、自动消失且不重复写入底部状态栏
 - `project.pbxproj`、YAML、七种语言键集合及 `git diff --check` 通过。
 
-### GitHub 与预览发布状态
+### GitHub 与发布状态
 
 - GitHub Actions 的 `Validate x86_64` 已在实现提交 `e2b1519` 上通过核心测试与
   Release 构建；后续 `600d7cf` 只调整预览工作流 runner。
 - 托管 Apple Silicon `Validate arm64` 两次在 GitHub 的 15 分钟分配窗口内
   未获得 runner 而取消，因此不能宣称托管 arm64 XCTest 已通过。
-- `LumaView2 preview build` 已在 `macos-15-intel` runner 上交叉编译 arm64
+- `LumaView2 release build` 已在 `macos-15-intel` runner 上交叉编译 arm64
   并成功上传；产物已校验为 Mach-O arm64、ad-hoc 签名有效，Bundle ID、
   版本、Build、最低系统与 AppIcon 均正确。
+- `v1.0.1` Release 资产 `LumaView2-1.0.1-macOS-arm64-adhoc.zip` 的 SHA-256：
+  `93fb4fe99712a458d324a2e1b18eacbd6b965019e0d0188561eb2275b41a934a`。
 - 本机没有完整 Xcode，因此未在本地执行完整 `xcodebuild` XCTest / XCUITest。
 - 触控板最终手感、真实惯性强度和不同 macOS 版本上的手势阶段仍需真机继续验收。
 
@@ -233,5 +235,5 @@
 - 安装包脚本、上游网站静态文案与官网下载链接尚未全面改造成 LumaView2 专属版本
 - 独立应用图标和完整品牌视觉尚未最终定稿
 
-当前已发布未公证的 Apple Silicon 开发预览；正式稳定版仍需 Developer ID
+当前已发布未公证的 Apple Silicon 1.0.1；经过 Apple 公证的正式稳定版仍需 Developer ID
 签名、Apple 公证、Gatekeeper 检查和 Intel/macOS 12 真机验证。
