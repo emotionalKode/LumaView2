@@ -15,7 +15,11 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
-## Unreleased
+## LumaView2 1.0.2 — 2026-12-31
+
+This is an unsigned Apple Silicon release of the fork. It is ad-hoc signed,
+not notarized by Apple, and not an official LumaView release.
+[Download the Apple Silicon ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.2/LumaView2-1.0.2-macOS-arm64-adhoc.zip).
 
 ### English
 

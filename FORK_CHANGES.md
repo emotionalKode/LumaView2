@@ -10,10 +10,10 @@
 - 开发分支：`feature/trackpad-navigation-anchored-zoom`
 - 上游基线：`9f97124`（v2.0.1 之后的上游 `main`）
 - 功能实现提交：`1651401` — `Add configurable trackpad gestures and image transitions`
-- 当前发布身份：**LumaView2 1.0.1**，Bundle ID
-  `com.emotionalkode.lumaview2`，Build `2`
+- 当前发布身份：**LumaView2 1.0.2**，Bundle ID
+  `com.emotionalkode.lumaview2`，Build `3`
 - 首次测试版标签：`v1.0.0-preview.1`
-- 当前发布页：<https://github.com/emotionalKode/LumaView2/releases/tag/v1.0.1>
+- 当前发布页：<https://github.com/emotionalKode/LumaView2/releases/tag/v1.0.2>
 - 许可：继续使用原版 MIT License，保留原作者版权声明
 
 本次二开专注于 **MacBook 触控板手势、画布与窗口体验、切图动画**。
@@ -226,8 +226,6 @@
 - `LumaView2 release build` 已在 `macos-15-intel` runner 上交叉编译 arm64
   并成功上传；产物已校验为 Mach-O arm64、ad-hoc 签名有效，Bundle ID、
   版本、Build、最低系统与 AppIcon 均正确。
-- `v1.0.1` Release 资产 `LumaView2-1.0.1-macOS-arm64-adhoc.zip` 的 SHA-256：
-  `93fb4fe99712a458d324a2e1b18eacbd6b965019e0d0188561eb2275b41a934a`。
 - 本机没有完整 Xcode，因此未在本地执行完整 `xcodebuild` XCTest / XCUITest。
 - 触控板最终手感、真实惯性强度和不同 macOS 版本上的手势阶段仍需真机继续验收。
 
@@ -236,9 +234,8 @@
 - 图片格式、RAW、GIF/WebP、PDF、Sketch 解码路径与内存上限
 - 文件夹索引、排序、导航预取与缓存预算
 - 图片信息、EXIF、打印、废纸篓、默认应用设置
-- 应用图标、Tabler 以外的原版 Logo 素材、安装包背景和上游网站素材仍沿用原项目，需遵守原许可与品牌边界
+- 工具栏 Tabler 图标、安装包背景和上游网站素材仍沿用原项目，需遵守原许可与品牌边界
 - 安装包脚本、上游网站静态文案与官网下载链接尚未全面改造成 LumaView2 专属版本
-- 独立应用图标和完整品牌视觉尚未最终定稿
 
-当前已发布未公证的 Apple Silicon 1.0.1；经过 Apple 公证的正式稳定版仍需 Developer ID
+当前已发布未公证的 Apple Silicon 1.0.2；经过 Apple 公证的正式稳定版仍需 Developer ID
 签名、Apple 公证、Gatekeeper 检查和 Intel/macOS 12 真机验证。
