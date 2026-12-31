@@ -521,6 +521,14 @@ final class ImageBrowserStore: ObservableObject {
     @Published private(set) var folderScanErrorMessage: String?
     @Published private(set) var imageLoadFailed = false
     @Published private(set) var previewFailure: ImagePreviewFailure?
+    /// Non-nil only for a photo that Core Image successfully expanded to
+    /// extended range. The outcome describes what the visible canvas actually
+    /// achieved, rather than merely what the file or display advertises.
+    @Published private(set) var hdrPhotoDescription: HDRPhotoDescription?
+    @Published private(set) var hdrDisplayOutcome: HDRDisplayOutcome?
+    @Published private(set) var showsHDR = UserDefaults.standard.object(
+        forKey: CanvasPreferenceKey.showsHDR
+    ) as? Bool ?? true
     @Published private(set) var isScanning = false
     @Published private(set) var isPreparingPrint = false
     /// A minimised or occluded AppKit window should not pin a full-resolution
@@ -648,6 +656,29 @@ final class ImageBrowserStore: ObservableObject {
     func reportImageLoadResult(isAvailable: Bool, failure: ImagePreviewFailure? = nil) {
         previewFailure = isAvailable ? nil : (failure ?? .cannotDecode)
         imageLoadFailed = !isAvailable
+    }
+
+    func toggleHDRDisplay() {
+        showsHDR.toggle()
+        UserDefaults.standard.set(showsHDR, forKey: CanvasPreferenceKey.showsHDR)
+    }
+
+    /// Reports are tied to the exact selection that produced them. A delayed
+    /// decode or GPU callback from an older photo can never tag the next file.
+    func reportHDRSource(
+        _ description: HDRPhotoDescription?, url: URL?, generation: Int
+    ) {
+        guard selectedURL == url, selectionGeneration == generation else { return }
+        hdrPhotoDescription = description
+        hdrDisplayOutcome = nil
+    }
+
+    func reportHDRDisplayOutcome(
+        _ outcome: HDRDisplayOutcome, url: URL?, generation: Int
+    ) {
+        guard selectedURL == url, selectionGeneration == generation,
+              hdrPhotoDescription != nil else { return }
+        hdrDisplayOutcome = outcome
     }
 
     func chooseImage(_ l: L10n) {

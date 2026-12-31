@@ -8,6 +8,7 @@ enum CanvasPreferenceKey {
     static let windowContentWidth = "luma.unifiedWindowContentWidth"
     static let windowContentHeight = "luma.unifiedWindowContentHeight"
     static let imageTransitionStyle = "luma.imageTransitionStyle"
+    static let showsHDR = "luma.showsHDR"
     static let defaultWindowContentWidth = 700
     static let defaultWindowContentHeight = 480
     static let minimumWindowContentWidth = 560

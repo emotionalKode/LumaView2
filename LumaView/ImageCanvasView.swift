@@ -7,6 +7,18 @@ private struct CanvasRenderTask: Hashable {
     let isSuspended: Bool
 }
 
+private struct CanvasHDRLoadTask: Hashable {
+    let url: URL?
+    let selectionGeneration: Int
+    let isSuspended: Bool
+}
+
+private struct LoadedHDRPhoto {
+    let source: HDRPhotoSource
+    let url: URL
+    let generation: Int
+}
+
 // Older AppKit SDKs do not annotate NSImage as Sendable. The decoder finishes
 // constructing this image before publication; neither the canvas nor the cache
 // mutates it afterward. Keep that immutable handoff local to the render path.
@@ -105,6 +117,7 @@ struct ImageCanvasView: View {
     @State private var pendingFrame: PendingCanvasFrame?
     @State private var animatedImage: NSImage?
     @State private var animatedGeneration: Int?
+    @State private var hdrPhoto: LoadedHDRPhoto?
     @State private var isLoading = false
     @State private var loadingIndicatorGeneration: Int?
     @State private var activeRequest: ImageRenderRequest?
@@ -157,6 +170,11 @@ struct ImageCanvasView: View {
                 isSuspended: browser.isCanvasRenderingSuspended
             )
             let reduceAnimationMotion = Self.validationAnimationReduceMotion ?? reduceMotion
+            let hdrLoadTask = CanvasHDRLoadTask(
+                url: request.url,
+                selectionGeneration: request.selectionGeneration,
+                isSuspended: renderTask.isSuspended
+            )
             let isCurrentImage = presentedFrame?.matches(request) == true
             // Keep the local value distinct from the helper method. Swift 5.10
             // otherwise resolves the name to itself inside `flatMap`, which
@@ -175,7 +193,12 @@ struct ImageCanvasView: View {
                     imageViewport(
                         !reduceAnimationMotion && animatedGeneration == frame.request.selectionGeneration
                             ? (animatedImage ?? frame.image) : frame.image,
+                        hdrPhoto: hdrPhoto.flatMap {
+                            $0.url == frame.request.url
+                                && $0.generation == frame.request.selectionGeneration ? $0.source : nil
+                        },
                         presentedURL: frame.request.url,
+                        presentedGeneration: frame.request.selectionGeneration,
                         in: geometry.size,
                         viewport: shownViewport,
                         absoluteZoomPercent: renderedZoomPercent,
@@ -320,13 +343,36 @@ struct ImageCanvasView: View {
                     animatedGeneration = request.selectionGeneration
                 }
             }
+            .task(id: hdrLoadTask) {
+                guard !Task.isCancelled else { return }
+                guard !hdrLoadTask.isSuspended, let url = hdrLoadTask.url else {
+                    hdrPhoto = nil
+                    browser.reportHDRSource(nil, url: hdrLoadTask.url,
+                                            generation: hdrLoadTask.selectionGeneration)
+                    return
+                }
+                let loaded = await Task.detached(priority: .userInitiated) {
+                    HDRPhotoDecoder.load(from: url)
+                }.value
+                guard !Task.isCancelled, browser.selectedURL == url,
+                      browser.selectionGeneration == hdrLoadTask.selectionGeneration else { return }
+                hdrPhoto = loaded.map {
+                    LoadedHDRPhoto(source: $0, url: url, generation: hdrLoadTask.selectionGeneration)
+                }
+                browser.reportHDRSource(
+                    loaded?.description, url: url,
+                    generation: hdrLoadTask.selectionGeneration
+                )
+            }
             .onDisappear { releaseDisplayedImage() }
         }
     }
 
     private func imageViewport(
         _ image: NSImage,
+        hdrPhoto: HDRPhotoSource?,
         presentedURL: URL?,
+        presentedGeneration: Int,
         in container: CGSize,
         viewport: CanvasViewport,
         absoluteZoomPercent: Int?,
@@ -338,6 +384,21 @@ struct ImageCanvasView: View {
             if ViewerGeometry.decodedSize(for: image) != nil {
                 InteractiveImageView(
                     image: image,
+                    hdrPhoto: hdrPhoto.map {
+                        HDRPhotoPresentation(
+                            source: $0,
+                            imageSize: $0.imageSize,
+                            allowsHDR: browser.showsHDR,
+                            isActive: true
+                        )
+                    },
+                    onHDRDisplayOutcome: { outcome in
+                        browser.reportHDRDisplayOutcome(
+                            outcome,
+                            url: presentedURL,
+                            generation: presentedGeneration
+                        )
+                    },
                     rotation: rotation,
                     committedZoom: viewport.zoom,
                     documentURL: presentedURL,
@@ -487,6 +548,26 @@ struct ImageCanvasView: View {
                 statusDot
                 Text(absoluteZoomPercent.map { "\($0)%" } ?? "—")
                     .monospacedDigit()
+                if let hdrLabel = hdrStatusText {
+                    statusDot
+                    Button {
+                        browser.toggleHDRDisplay()
+                    } label: {
+                        HStack(spacing: 3) {
+                            HDRStatusBadgeIcon(
+                                isEnhanced: browser.hdrDisplayOutcome?.isEnhanced == true
+                            )
+                            if browser.hdrDisplayOutcome?.isEnhanced != true {
+                                Text(l.text("hdr.badge.sdrSuffix"))
+                                    .fontWeight(.semibold)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .help(l.text("hdr.toggleHelp"))
+                    .accessibilityLabel(hdrLabel)
+                    .accessibilityIdentifier("image.hdrToggle")
+                }
                 if let message = browser.displayStatusMessage(l) {
                     statusDot
                     Text(message)
@@ -501,7 +582,7 @@ struct ImageCanvasView: View {
         // A combined status line gives VoiceOver one concise announcement and
         // gives the multi-window UI gate a stable way to wait for folder
         // indexing before it sends a navigation command.
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: hdrStatusText == nil ? .combine : .contain)
         .accessibilityIdentifier("image.status")
         .accessibilityLabel(browser.statusAccessibilityLabel(l))
         .accessibilityValue(absoluteZoomPercent.map { "\($0)%" } ?? "")
@@ -509,6 +590,12 @@ struct ImageCanvasView: View {
 
     private var statusDot: some View {
         Circle().fill(.secondary.opacity(0.45)).frame(width: 2.5, height: 2.5)
+    }
+
+    private var hdrStatusText: String? {
+        guard browser.hdrPhotoDescription != nil,
+              let outcome = browser.hdrDisplayOutcome else { return nil }
+        return l.text(outcome.isEnhanced ? "hdr.badge.active" : "hdr.badge.sdr")
     }
 
     /// `zoom == 1` means “fit this window”; it is not inherently 100%. The value shown
@@ -662,6 +749,24 @@ struct ImageCanvasView: View {
             return
         }
         isLoading = false
+    }
+}
+
+/// A dedicated vector badge rather than ordinary status text. It stays visible
+/// for every recognized HDR photo; dimming and the adjacent SDR qualifier make
+/// fallback states clear while preserving the same click target.
+private struct HDRStatusBadgeIcon: View {
+    let isEnhanced: Bool
+
+    var body: some View {
+        Image("HDRBadge")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(isEnhanced ? Color.primary : Color.secondary)
+            .frame(width: 24, height: 13)
+            .opacity(isEnhanced ? 1 : 0.62)
+            .accessibilityHidden(true)
     }
 }
 

@@ -55,7 +55,8 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
         "toolbar.previous", "toolbar.next", "toolbar.zoomOut", "toolbar.fit", "toolbar.zoomIn", "toolbar.rotateLeft", "toolbar.rotateRight", "toolbar.info", "toolbar.print",
         "command.previous", "command.next", "command.zoomIn", "command.zoomOut", "command.fit", "command.rotateLeft", "command.rotateRight", "command.showInformation",
         "canvas.drop", "canvas.noPreview",
-        "metadata.title", "metadata.fileSection", "metadata.exifSection", "metadata.name", "metadata.format", "metadata.dimensions", "metadata.fileSize", "metadata.capturedAt", "metadata.camera", "metadata.lens", "metadata.exposure", "metadata.aperture", "metadata.iso", "metadata.focalLength", "metadata.shutterCount", "metadata.noExif"
+        "metadata.title", "metadata.fileSection", "metadata.exifSection", "metadata.name", "metadata.format", "metadata.dimensions", "metadata.fileSize", "metadata.capturedAt", "metadata.camera", "metadata.lens", "metadata.exposure", "metadata.aperture", "metadata.iso", "metadata.focalLength", "metadata.shutterCount", "metadata.noExif",
+        "menu.showHDR", "hdr.toggleHelp", "hdr.badge.active", "hdr.badge.sdr", "hdr.badge.sdrSuffix", "metadata.dynamicRange", "metadata.hdrDisplay", "hdr.kind.gainMap", "hdr.kind.native", "hdr.display.enhanced", "hdr.display.standard", "hdr.display.preferenceDisabled", "hdr.display.windowInactive", "hdr.display.displayUnavailable", "hdr.display.rendererUnavailable", "hdr.display.renderFailed"
     ]
 
     var localizationCode: String? {

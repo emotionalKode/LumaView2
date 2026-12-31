@@ -12,9 +12,9 @@
 > below belong to the **original upstream 2.0.1 release**, not to this fork's
 > unsigned preview builds.
 
-## LumaView2 1.0.3
+## LumaView2 1.1.0
 
-[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.3/LumaView2-1.0.3-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.3/LumaView2-1.0.3-macOS-arm64-adhoc.zip.sha256) · [Release notes](https://github.com/emotionalKode/LumaView2/releases/tag/v1.0.3)
+[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.0/LumaView2-1.1.0-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.0/LumaView2-1.1.0-macOS-arm64-adhoc.zip.sha256) · [Release notes](https://github.com/emotionalKode/LumaView2/releases/tag/v1.1.0)
 
 Apple Silicon only · ad-hoc signed · not notarized by Apple.
 
@@ -52,6 +52,7 @@ LumaView brings together Luma, the brightness information in digital images, and
 ## Supported formats
 
 - **Images:** JPEG (`.jpg`, `.jpeg`), PNG, HEIC / HEIF, GIF, WebP, TIFF (`.tif`, `.tiff`), BMP, ICO, ICNS and JPEG 2000 (`.jp2`, `.j2k`). Animated GIF and WebP can play.
+- **HDR photos:** on macOS 15 or later, gain-map HDR in HEIC / HEIF and JPEG and native extended-range still images supported by the system can use the current display’s EDR headroom. Turn **Image → Show HDR** off to compare the SDR rendering. Older systems and SDR displays keep the ordinary tone-mapped view.
 - **Camera RAW:** `.raw`, DNG, CR2, NEF, ARW, ORF, RW2 and other formats supported by macOS.
 - **Documents:** multi-page PDF and the embedded preview of a Sketch (`.sketch`) document.
 - **System-dependent:** AVIF and JPEG XL (`.jxl`), as well as other image formats recognized by macOS.

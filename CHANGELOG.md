@@ -15,6 +15,24 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.1.0 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Display gain-map HDR and system-supported native HDR photos with Metal EDR
+  on macOS 15 or later, while keeping macOS 12 as the application minimum and
+  preserving an explicit SDR fallback.
+- Show a dedicated clickable HDR badge in the bottom status bar, persist the
+  “Show HDR” preference, and report the photo’s HDR type and effective display
+  mode in Image Information.
+
+### 简体中文
+
+- 在 macOS 15 或更高版本中，通过 Metal EDR 显示增益图 HDR 和系统支持的原生 HDR 照片；应用最低版本仍为 macOS 12，并保留明确的 SDR 降级路径。
+- 下方状态栏新增专用、可点击的 HDR 图标，保存“显示 HDR”偏好，并在图像信息中说明照片的 HDR 类型与实际显示状态。
+
 ## LumaView2 1.0.3 — 2026-12-31
 
 This is an unsigned Apple Silicon release of the fork. It is ad-hoc signed,

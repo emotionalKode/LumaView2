@@ -705,6 +705,7 @@ enum ViewerCommand: CaseIterable, Equatable {
     case open
     case openInNewWindow
     case toggleStatus
+    case toggleHDR
     case toggleFullScreen
     case previous
     case next
@@ -741,7 +742,7 @@ enum ViewerCommand: CaseIterable, Equatable {
         case .print: KeyboardShortcut("p")
         // Delete is handled by LumaDocumentWindow so a held key cannot trash
         // successive files or interfere with an editing control.
-        case .goToPage, .moveToTrash: nil
+        case .goToPage, .moveToTrash, .toggleHDR: nil
         }
     }
 
@@ -1293,7 +1294,7 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         case .goToPage:
             return browser.hasMultiplePDFPages
         case .zoomOut, .fit, .zoomIn, .rotateLeft, .rotateRight,
-             .revealInFinder, .showInformation, .toggleStatus:
+             .revealInFinder, .showInformation, .toggleStatus, .toggleHDR:
             return browser.selectedURL != nil
         case .print:
             return browser.selectedURL != nil && !browser.isPreparingPrint
@@ -1313,6 +1314,8 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
             ))
         case .toggleStatus:
             browser.keepsStatusVisible.toggle()
+        case .toggleHDR:
+            browser.toggleHDRDisplay()
         case .toggleFullScreen:
             window?.toggleFullScreen(nil)
         case .previous:
@@ -1609,12 +1612,17 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         dismissInformationPopover()
         let pageIndex = browser.pdfPageIndex
         let selectionGeneration = browser.selectionGeneration
+        let hdrDisplayOutcome = browser.hdrDisplayOutcome
         let operation = BlockOperation()
         operation.addExecutionBlock { [weak self, weak anchor, weak operation] in
             guard let operation, !operation.isCancelled else { return }
             let cancellation = ImageOperationCancellation(operation)
             let information = autoreleasepool {
-                ImageInformationReader.read(from: selectedURL, pageIndex: pageIndex, isCancelled: { cancellation.isCancelled })
+                ImageInformationReader.read(
+                    from: selectedURL, pageIndex: pageIndex,
+                    hdrDisplayOutcome: hdrDisplayOutcome,
+                    isCancelled: { cancellation.isCancelled }
+                )
             }
             guard !operation.isCancelled else { return }
             // Menu actions may complete while AppKit is still tracking the
@@ -1923,6 +1931,12 @@ struct LumaViewApp: App {
                 ))
                 .keyboardShortcut(ViewerCommand.toggleStatus.keyboardShortcut!)
                 .disabled(!windowRegistry.canPerform(.toggleStatus))
+                Toggle(l.text("menu.showHDR"), isOn: Binding(
+                    get: { windowRegistry.activeBrowser?.showsHDR ?? true },
+                    set: { _ in windowRegistry.perform(.toggleHDR, localization: l) }
+                ))
+                .disabled(!windowRegistry.canPerform(.toggleHDR)
+                    || windowRegistry.activeBrowser?.hdrPhotoDescription == nil)
                 Button(l.text(windowRegistry.isFullScreen ? "system.item.exitFullScreen" : "system.item.enterFullScreen")) {
                     windowRegistry.perform(.toggleFullScreen, localization: l)
                 }

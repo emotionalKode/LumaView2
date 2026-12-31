@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import CoreImage
 import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
@@ -4138,6 +4139,103 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(store.selectedURL, first.standardizedFileURL.resolvingSymlinksInPath())
         store.previous()
         XCTAssertEqual(store.navigationBoundaryNotice, .firstImage)
+    }
+
+    func testHDRClassificationRequiresActualExtendedRange() throws {
+        let ordinary = directory.appendingPathComponent("ordinary.png")
+        try makePNG(at: ordinary, width: 32, height: 32)
+        XCTAssertNil(HDRPhotoDecoder.probe(from: ordinary),
+                     "A wide container extension alone must not classify a photo as HDR")
+
+        // Exercise the decoder with a misleading HDR extension and damaged data.
+        let misleading = directory.appendingPathComponent("not-hdr.heic")
+        try Data("not an image".utf8).write(to: misleading)
+        XCTAssertNil(HDRPhotoDecoder.load(from: misleading))
+
+        let isoGainMapCandidate = HDRPhotoDescription(
+            kind: .gainMap, contentHeadroom: 3, hasGainMap: true
+        )
+        XCTAssertTrue(isoGainMapCandidate.hasGainMap)
+        XCTAssertEqual(isoGainMapCandidate.kind, .gainMap)
+    }
+
+    @MainActor
+    func testHDRCompositionPreservesHighlightsAndClampsSDRComparison() throws {
+        guard #available(macOS 15.0, *) else {
+            throw XCTSkip("Controlled HDR tone mapping requires macOS 15")
+        }
+        let extent = CGRect(x: 0, y: 0, width: 32, height: 32)
+        let sourceSpace = CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3)!
+        var components = [Float](repeating: 0, count: 32 * 32 * 4)
+        for index in stride(from: 0, to: components.count, by: 4) {
+            components[index] = 1.8
+            components[index + 1] = 0.35
+            components[index + 2] = 0.08
+            components[index + 3] = 1
+        }
+        let data = components.withUnsafeBytes { Data($0) }
+        let source = CIImage(
+            bitmapData: data,
+            bytesPerRow: 32 * 4 * MemoryLayout<Float>.size,
+            size: extent.size,
+            format: .RGBAf,
+            colorSpace: sourceSpace
+        )
+
+        func maximumComponent(targetHeadroom: Float) throws -> Float {
+            let graph = try XCTUnwrap(HDRMetalPresenter.renderedImage(
+                source,
+                headroom: 2,
+                target: targetHeadroom,
+                imageSize: extent.size,
+                rotation: .zero,
+                viewport: .centered,
+                canvasScale: 1,
+                hostBounds: extent,
+                displayScale: 1
+            ))
+            var output = [Float](repeating: 0, count: 32 * 32 * 4)
+            let workingSpace = CGColorSpace(name: CGColorSpace.extendedLinearSRGB)!
+            let context = CIContext(options: [.workingColorSpace: workingSpace])
+            let outputSpace = targetHeadroom > 1
+                ? sourceSpace
+                : CGColorSpace(name: CGColorSpace.sRGB)!
+            output.withUnsafeMutableBytes { buffer in
+                context.render(
+                    graph,
+                    toBitmap: buffer.baseAddress!,
+                    rowBytes: 32 * 4 * MemoryLayout<Float>.size,
+                    bounds: extent,
+                    format: .RGBAf,
+                    colorSpace: outputSpace
+                )
+            }
+            return stride(from: 0, to: output.count, by: 4)
+                .map { output[$0] }
+                .max() ?? 0
+        }
+
+        XCTAssertGreaterThan(try maximumComponent(targetHeadroom: 2), 1.01,
+                             "The EDR graph must retain values above SDR reference white")
+        XCTAssertLessThanOrEqual(try maximumComponent(targetHeadroom: 1), 1.001,
+                                 "The SDR comparison must not leak EDR values")
+    }
+
+    @MainActor
+    func testHDRReportsNeverLeakAcrossSelections() throws {
+        let store = ImageBrowserStore()
+        let staleURL = directory.appendingPathComponent("previous.heic")
+        let description = HDRPhotoDescription(
+            kind: .native, contentHeadroom: 2, hasGainMap: false
+        )
+        store.reportHDRSource(description, url: staleURL, generation: 0)
+        store.reportHDRDisplayOutcome(
+            HDRDisplayOutcome(isEnhanced: true, fallback: nil),
+            url: staleURL,
+            generation: 0
+        )
+        XCTAssertNil(store.hdrPhotoDescription)
+        XCTAssertNil(store.hdrDisplayOutcome)
     }
 
     private func metadataDirectory(_ tags: [(UInt16, UInt16, UInt32, UInt32)]) -> Data {

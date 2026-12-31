@@ -10,9 +10,9 @@
 > 为 `com.emotionalkode.lumaview2`。下方下载链接和网站属于**原版 2.0.1**，
 > 不是本 Fork 的未公证发行构建。
 
-## LumaView2 1.0.3
+## LumaView2 1.1.0
 
-[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.3/LumaView2-1.0.3-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.3/LumaView2-1.0.3-macOS-arm64-adhoc.zip.sha256) · [发布说明](https://github.com/emotionalKode/LumaView2/releases/tag/v1.0.3)
+[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.0/LumaView2-1.1.0-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.0/LumaView2-1.1.0-macOS-arm64-adhoc.zip.sha256) · [发布说明](https://github.com/emotionalKode/LumaView2/releases/tag/v1.1.0)
 
 仅 Apple Silicon · ad-hoc 签名 · 未经 Apple 公证。
 
@@ -49,6 +49,7 @@ LumaView 源于光影与视觉的结合。Luma 代表影像中的亮度，寓意
 ## 支持的格式
 
 - **图片：** JPEG（`.jpg`、`.jpeg`）、PNG、HEIC / HEIF、GIF、WebP、TIFF（`.tif`、`.tiff`）、BMP、ICO、ICNS、JPEG 2000（`.jp2`、`.j2k`）；支持播放 GIF 和动态 WebP。
+- **HDR 照片：** 在 macOS 15 或更高版本中，HEIC / HEIF 和 JPEG 的增益图 HDR，以及系统支持的原生扩展动态范围静态照片，可使用当前显示器的 EDR 余量显示高光。关闭 **图像 → 显示 HDR** 可对比 SDR 效果。旧系统和 SDR 显示器继续显示普通色调映射画面。
 - **相机 RAW：** `.raw`、DNG、CR2、NEF、ARW、ORF、RW2 等 macOS 支持的格式。
 - **文档：** 多页 PDF；Sketch（`.sketch`）文档内嵌预览。
 - **取决于系统：** AVIF、JPEG XL（`.jxl`）以及 macOS 识别的其他图片格式。

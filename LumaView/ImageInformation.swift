@@ -22,6 +22,8 @@ struct ImageInformation: Equatable, Sendable {
     var pdfPageNumber: Int? = nil
     var pdfPageCount: Int? = nil
     var pdfPageSize: CGSize? = nil
+    var hdrDescription: HDRPhotoDescription? = nil
+    var hdrDisplayOutcome: HDRDisplayOutcome? = nil
 
     var hasEXIF: Bool {
         shutterCount != nil || [capturedAt, camera, lens, exposure, aperture, iso, focalLength].contains { $0 != nil }
@@ -43,7 +45,9 @@ enum ImageInformationReader {
     /// image pixels. This is the same native metadata path used by the viewer's
     /// dimension probe, but it runs only after an explicit information request.
     static func read(
-        from url: URL, pageIndex: Int = 0, isCancelled: @escaping ImageCancellationProbe = { false }
+        from url: URL, pageIndex: Int = 0,
+        hdrDisplayOutcome: HDRDisplayOutcome? = nil,
+        isCancelled: @escaping ImageCancellationProbe = { false }
     ) -> ImageInformation {
         let fileValues = try? url.resourceValues(forKeys: [.fileSizeKey])
         let fileExtension = url.pathExtension.lowercased()
@@ -64,6 +68,7 @@ enum ImageInformationReader {
         let model = string(in: tiff, for: kCGImagePropertyTIFFModel)
         let camera = [make, model].compactMap { $0 }.joined(separator: " ")
 
+        let hdrDescription = HDRPhotoDecoder.probe(from: url, isCancelled: isCancelled)
         var information = ImageInformation(
             fileName: url.lastPathComponent,
             fileFormat: displayFormat(for: url),
@@ -77,7 +82,9 @@ enum ImageInformationReader {
             aperture: formattedAperture(number(in: exif, for: kCGImagePropertyExifFNumber)),
             iso: formattedISO(exif?[kCGImagePropertyExifISOSpeedRatings]),
             focalLength: formattedFocalLength(number(in: exif, for: kCGImagePropertyExifFocalLength)),
-            shutterCount: nikonShutterCount(in: properties) ?? CameraShutterCount.read(from: url, make: make, model: model)
+            shutterCount: nikonShutterCount(in: properties) ?? CameraShutterCount.read(from: url, make: make, model: model),
+            hdrDescription: hdrDescription,
+            hdrDisplayOutcome: hdrDisplayOutcome
         )
         if fileExtension == "pdf",
            let metadata = ImageDecoder.documentMetadata(for: url, pageIndex: pageIndex, isCancelled: isCancelled) {
@@ -313,14 +320,38 @@ private struct ImageInformationContent: View {
         let pageSize = information.pdfPageSize.map {
             "\(ImageInformationReader.formattedDecimal($0.width)) × \(ImageInformationReader.formattedDecimal($0.height)) pt"
         }
-        return compactRows([
+        var rows: [(String, String?)] = [
             (l.text("metadata.name"), information.fileName),
             (l.text("metadata.format"), information.fileFormat),
             (l.text("metadata.dimensions"), information.dimensions),
             (l.text("metadata.page"), pagePosition),
             (l.text("metadata.pageSize"), pageSize),
             (l.text("metadata.fileSize"), information.formattedFileSize)
-        ])
+        ]
+        if let row = hdrKindRow(for: information) { rows.append(row) }
+        if let row = hdrDisplayRow(for: information) { rows.append(row) }
+        return compactRows(rows)
+    }
+
+    private func hdrKindRow(for information: ImageInformation) -> (String, String?)? {
+        guard let description = information.hdrDescription else { return nil }
+        let value = description.hasGainMap
+            ? l.text("hdr.kind.gainMap")
+            : l.text("hdr.kind.native")
+        return (l.text("metadata.dynamicRange"), value)
+    }
+
+    private func hdrDisplayRow(for information: ImageInformation) -> (String, String?)? {
+        guard information.hdrDescription != nil else { return nil }
+        let value: String
+        if information.hdrDisplayOutcome?.isEnhanced == true {
+            value = l.text("hdr.display.enhanced")
+        } else if let fallback = information.hdrDisplayOutcome?.fallback {
+            value = l.text("hdr.display.\(fallback.rawValue)")
+        } else {
+            value = l.text("hdr.display.standard")
+        }
+        return (l.text("metadata.hdrDisplay"), value)
     }
 
     private func exifRows(for information: ImageInformation) -> [(String, String)] {

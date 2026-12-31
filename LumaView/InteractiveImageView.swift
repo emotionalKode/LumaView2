@@ -6,6 +6,8 @@ import SwiftUI
 /// and pointer/gesture input for the image currently on screen.
 struct InteractiveImageView: NSViewRepresentable {
     let image: NSImage
+    var hdrPhoto: HDRPhotoPresentation?
+    var onHDRDisplayOutcome: (HDRDisplayOutcome) -> Void = { _ in }
     let rotation: QuarterTurn
     let committedZoom: CGFloat
     let documentURL: URL?
@@ -22,6 +24,7 @@ struct InteractiveImageView: NSViewRepresentable {
         let view = TrackpadImageView()
         view.apply(
             image: image,
+            hdrPhoto: hdrPhoto,
             rotation: rotation,
             committedZoom: committedZoom,
             documentURL: documentURL,
@@ -32,7 +35,8 @@ struct InteractiveImageView: NSViewRepresentable {
             onZoomCommit: onZoomCommit,
             onPrevious: onPrevious,
             onNext: onNext,
-            onFit: onFit
+            onFit: onFit,
+            onHDRDisplayOutcome: onHDRDisplayOutcome
         )
         return view
     }
@@ -40,6 +44,7 @@ struct InteractiveImageView: NSViewRepresentable {
     func updateNSView(_ view: TrackpadImageView, context: Context) {
         view.apply(
             image: image,
+            hdrPhoto: hdrPhoto,
             rotation: rotation,
             committedZoom: committedZoom,
             documentURL: documentURL,
@@ -50,7 +55,8 @@ struct InteractiveImageView: NSViewRepresentable {
             onZoomCommit: onZoomCommit,
             onPrevious: onPrevious,
             onNext: onNext,
-            onFit: onFit
+            onFit: onFit,
+            onHDRDisplayOutcome: onHDRDisplayOutcome
         )
     }
 }
@@ -70,6 +76,9 @@ private struct CanvasTransitionFrame {
 @MainActor
 final class TrackpadImageView: NSView {
     private var image: NSImage?
+    private var hdrPhoto: HDRPhotoPresentation?
+    private var hdrPresenter: HDRMetalPresenter?
+    private var lastHDRDisplayOutcome: HDRDisplayOutcome?
     private var imageSize: CGSize?
     private var rotation: QuarterTurn = .zero
     private var documentURL: URL?
@@ -97,6 +106,7 @@ final class TrackpadImageView: NSView {
     private var onPrevious: () -> Void = {}
     private var onNext: () -> Void = {}
     private var onFit: () -> Void = {}
+    private var onHDRDisplayOutcome: (HDRDisplayOutcome) -> Void = { _ in }
 
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
@@ -108,6 +118,7 @@ final class TrackpadImageView: NSView {
 
     func apply(
         image: NSImage,
+        hdrPhoto: HDRPhotoPresentation? = nil,
         rotation: QuarterTurn,
         committedZoom: CGFloat,
         documentURL: URL?,
@@ -118,12 +129,14 @@ final class TrackpadImageView: NSView {
         onZoomCommit: @escaping (CGFloat) -> Void,
         onPrevious: @escaping () -> Void,
         onNext: @escaping () -> Void,
-        onFit: @escaping () -> Void
+        onFit: @escaping () -> Void,
+        onHDRDisplayOutcome: @escaping (HDRDisplayOutcome) -> Void = { _ in }
     ) {
         self.onZoomCommit = onZoomCommit
         self.onPrevious = onPrevious
         self.onNext = onNext
         self.onFit = onFit
+        self.onHDRDisplayOutcome = onHDRDisplayOutcome
 
         let nextImageSize = ViewerGeometry.decodedSize(for: image)
         let nextCommittedZoom = ImageViewportGeometry.clampedZoom(committedZoom)
@@ -147,6 +160,13 @@ final class TrackpadImageView: NSView {
         let canAnimateTransition = animatesTransitions && !isMagnifying
 
         self.image = image
+        if self.hdrPhoto?.source.identifier != hdrPhoto?.source.identifier {
+            lastHDRDisplayOutcome = nil
+        }
+        self.hdrPhoto = hdrPhoto
+        if hdrPhoto == nil {
+            hdrPresenter?.hide()
+        }
         self.imageSize = nextImageSize
         self.documentURL = documentURL
         self.committedZoom = nextCommittedZoom
@@ -194,6 +214,7 @@ final class TrackpadImageView: NSView {
 
     override func layout() {
         super.layout()
+        hdrPresenter?.layer.frame = bounds
         guard !isMagnifying, let imageSize else { return }
         // A live window resize changes the fit scale. The normalized center is
         // retained and clamped to the new scrollable range.
@@ -250,6 +271,29 @@ final class TrackpadImageView: NSView {
             if isMagnifying { cancelMagnification() }
         }
         super.viewWillMove(toWindow: newWindow)
+        if newWindow == nil {
+            NotificationCenter.default.removeObserver(self)
+            hdrPresenter?.hide()
+        }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        NotificationCenter.default.removeObserver(self)
+        guard let window else { return }
+        let center = NotificationCenter.default
+        for name in [NSWindow.didChangeScreenNotification, NSWindow.didBecomeKeyNotification,
+                     NSWindow.didResignKeyNotification] {
+            center.addObserver(self, selector: #selector(displayEnvironmentDidChange),
+                               name: name, object: window)
+        }
+        center.addObserver(self, selector: #selector(displayEnvironmentDidChange),
+                           name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        needsDisplay = true
+    }
+
+    @objc private func displayEnvironmentDidChange(_ notification: Notification) {
+        needsDisplay = true
     }
 
     override func viewDidChangeBackingProperties() {
@@ -457,6 +501,7 @@ final class TrackpadImageView: NSView {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         context.clear(bounds)
         guard let image, let imageSize else { return }
+        if hdrPhoto != nil, renderHDRSurface() { return }
         drawImage(image, imageSize: imageSize, rotation: rotation,
                   viewport: viewport, canvasScale: canvasScale, alpha: 1)
         if let transition, transitionProgress < 1 {
@@ -467,6 +512,49 @@ final class TrackpadImageView: NSView {
                       rotation: transition.rotation, viewport: transition.viewport,
                       canvasScale: transition.canvasScale, alpha: 1 - transitionProgress)
         }
+    }
+
+    /// Called from AppKit's drawing pass so geometry and scale are authoritative.
+    /// A renderer failure immediately exposes the ordinary SDR bitmap already
+    /// held by the canvas; there is never an empty or blocking error state.
+    private func renderHDRSurface() -> Bool {
+        guard let photo = hdrPhoto else { return false }
+        if hdrPresenter == nil {
+            hdrPresenter = HDRMetalPresenter()
+            hdrPresenter?.install(in: self)
+        }
+        guard let presenter = hdrPresenter, let window else {
+            reportHDRDisplay(.init(isEnhanced: false, fallback: .rendererUnavailable))
+            return false
+        }
+        let active = HDRPhotoPresentation(
+            source: photo.source,
+            imageSize: photo.imageSize,
+            allowsHDR: photo.allowsHDR,
+            isActive: window.isKeyWindow && !window.isMiniaturized
+        )
+        let screenHeadroom = window.screen?.maximumExtendedDynamicRangeColorComponentValue ?? 1
+        let available = screenHeadroom.isFinite ? Float(min(max(screenHeadroom, 1), 64)) : 1
+        let outcome = presenter.draw(
+            active,
+            rotation: rotation,
+            viewport: viewport,
+            canvasScale: canvasScale,
+            hostBounds: bounds,
+            displayScale: window.backingScaleFactor,
+            availableHeadroom: available
+        )
+        let rendered = outcome.fallback != .renderFailed && outcome.fallback != .rendererUnavailable
+        if !rendered { presenter.hide() }
+        reportHDRDisplay(outcome)
+        return rendered
+    }
+
+    private func reportHDRDisplay(_ outcome: HDRDisplayOutcome) {
+        guard lastHDRDisplayOutcome != outcome else { return }
+        lastHDRDisplayOutcome = outcome
+        let callback = onHDRDisplayOutcome
+        DispatchQueue.main.async { callback(outcome) }
     }
 
     private func drawImage(
