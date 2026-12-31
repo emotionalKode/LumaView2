@@ -11,6 +11,7 @@ struct CanvasInteractionHarness {
         try checkBoundsAndResize()
         try checkCanvasPadding()
         try checkRecognizer()
+        try checkMouseControls()
         print("Canvas interaction checks passed.")
     }
 
@@ -274,6 +275,35 @@ struct CanvasInteractionHarness {
         let reversed = CanvasPanDirection.reverse.centerDelta(forPhysicalFingerDelta: fingers)
         try requireClose(reversed.x, -10, "reversed center x")
         try requireClose(reversed.y, -20, "reversed center y")
+    }
+
+    private static func checkMouseControls() throws {
+        var wheel = MouseWheelNavigationRecognizer()
+        try require(wheel.consume(verticalDelta: 0.4, timestamp: 10) == nil, "partial wheel step triggered")
+        try require(wheel.consume(verticalDelta: 0.6, timestamp: 10.01) == .next, "downward wheel did not advance")
+        try require(wheel.consume(verticalDelta: 2, timestamp: 10.02) == nil, "wheel burst skipped an image")
+        try require(wheel.consume(verticalDelta: -1, timestamp: 10.09) == .previous, "upward wheel did not go back")
+
+        var reversal = MouseWheelNavigationRecognizer()
+        try require(reversal.consume(verticalDelta: 0.6, timestamp: 20) == nil, "reversal setup advanced")
+        try require(reversal.consume(verticalDelta: -0.8, timestamp: 20.01) == nil, "reversal did not reset")
+        try require(reversal.consume(verticalDelta: 0.4, timestamp: 20.02) == nil, "second reversal triggered")
+        try require(reversal.consume(verticalDelta: 0.6, timestamp: 20.03) == .next, "fresh direction did not advance")
+
+        try requireClose(MouseDragZoomGeometry.zoom(startingAt: 1, verticalTravel: -180),
+                         2, "upward drag zoom")
+        try requireClose(MouseDragZoomGeometry.zoom(startingAt: 1, verticalTravel: 180),
+                         0.5, "downward drag zoom")
+        try require(MouseDragZoomGeometry.zoom(startingAt: 1, verticalTravel: -40) > 1,
+                    "upward drag did not enlarge")
+        try require(MouseDragZoomGeometry.zoom(startingAt: 1, verticalTravel: 40) < 1,
+                    "downward drag did not shrink")
+        try requireClose(MouseDragZoomGeometry.zoom(startingAt: 12, verticalTravel: -100_000),
+                         ImageViewportState.maximumZoom, "drag maximum zoom")
+        try requireClose(MouseDragZoomGeometry.zoom(startingAt: 0.15, verticalTravel: 100_000),
+                         ImageViewportState.minimumZoom, "drag minimum zoom")
+        try requireClose(MouseDragZoomGeometry.zoom(startingAt: 2, verticalTravel: .nan),
+                         2, "invalid drag travel")
     }
 
     private static func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {

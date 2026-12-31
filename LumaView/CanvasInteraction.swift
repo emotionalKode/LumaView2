@@ -4,6 +4,8 @@ import Foundation
 enum CanvasPreferenceKey {
     static let panDirection = "luma.canvasPanDirection"
     static let navigationAxis = "luma.trackpadNavigationAxis"
+    static let mouseWheelNavigation = "luma.mouseWheelNavigationEnabled"
+    static let mouseDragZoom = "luma.mouseDragZoomEnabled"
     static let canvasPaddingPercent = "luma.canvasPaddingPercent"
     static let windowContentWidth = "luma.unifiedWindowContentWidth"
     static let windowContentHeight = "luma.unifiedWindowContentHeight"
@@ -11,9 +13,28 @@ enum CanvasPreferenceKey {
     static let showsHDR = "luma.showsHDR"
     static let defaultWindowContentWidth = 700
     static let defaultWindowContentHeight = 480
+    static let defaultMouseWheelNavigationEnabled = true
+    static let defaultMouseDragZoomEnabled = true
     static let minimumWindowContentWidth = 560
     static let minimumWindowContentHeight = 380
     static let maximumWindowContentDimension = 4_000
+}
+
+/// Maps vertical mouse travel to a smooth zoom change. The native canvas is
+/// flipped, so dragging upward produces a negative value and enlarges the
+/// image; dragging downward shrinks it. A fixed distance doubles or halves
+/// the current zoom so the gesture feels equally controllable at every scale.
+enum MouseDragZoomGeometry {
+    static let activationDistance: CGFloat = 3
+    static let pointsForZoomDoubling: CGFloat = 180
+    private static let maximumExponent: CGFloat = 8
+
+    static func zoom(startingAt zoom: CGFloat, verticalTravel: CGFloat) -> CGFloat {
+        let startZoom = ImageViewportGeometry.clampedZoom(zoom)
+        guard verticalTravel.isFinite else { return startZoom }
+        let exponent = min(max(-verticalTravel / pointsForZoomDoubling, -maximumExponent), maximumExponent)
+        return ImageViewportGeometry.clampedZoom(startZoom * pow(2, exponent))
+    }
 }
 
 enum CanvasPanDirection: String, CaseIterable, Identifiable, Sendable {
@@ -417,6 +438,53 @@ struct TrackpadNavigationRecognizer: Sendable {
         if sample.phase == .ended {
             reset()
         }
+        return direction
+    }
+}
+
+/// Converts ordinary mouse-wheel events into deliberate previous/next steps.
+/// The canvas supplies a physical vertical delta normalized so that positive
+/// values mean downward wheel travel. A short quiet interval prevents one
+/// wheel detent reported as several events from skipping multiple images.
+struct MouseWheelNavigationRecognizer: Sendable {
+    typealias Direction = TrackpadNavigationRecognizer.Direction
+
+    static let triggerDistance: CGFloat = 1
+    static let minimumTriggerInterval: TimeInterval = 0.08
+
+    private var accumulated: CGFloat = 0
+    private var lastTriggerTime: TimeInterval?
+
+    mutating func reset() {
+        accumulated = 0
+        lastTriggerTime = nil
+    }
+
+    mutating func consume(verticalDelta deltaY: CGFloat, timestamp: TimeInterval) -> Direction? {
+        guard deltaY.isFinite, timestamp.isFinite else {
+            reset()
+            return nil
+        }
+        if let lastTriggerTime {
+            if timestamp < lastTriggerTime {
+                reset()
+            } else if timestamp - lastTriggerTime < Self.minimumTriggerInterval {
+                return nil
+            }
+        }
+        guard deltaY != 0 else { return nil }
+
+        // Reversing before a step commits starts a fresh measurement instead
+        // of allowing leftover travel to cancel the new direction.
+        if accumulated != 0, accumulated.sign != deltaY.sign {
+            accumulated = 0
+        }
+        accumulated += deltaY
+        guard abs(accumulated) >= Self.triggerDistance else { return nil }
+
+        let direction: Direction = accumulated > 0 ? .next : .previous
+        accumulated = 0
+        lastTriggerTime = timestamp
         return direction
     }
 }

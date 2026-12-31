@@ -33,6 +33,8 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
         "settings.title", "settings.interface", "settings.updates", "settings.currentVersion", "settings.updatePrivacy",
         "settings.panDirection", "settings.navigationGesture", "settings.canvasPadding", "settings.canvasPaddingHelp",
         "pan.followFingers", "pan.reverse", "navigation.horizontal", "navigation.vertical",
+        "settings.mouseControls", "settings.mouseWheelNavigation", "settings.mouseWheelNavigationHelp",
+        "settings.mouseDragZoom", "settings.mouseDragZoomHelp",
         "settings.windowSize", "settings.windowSizeUnit", "settings.windowSizeHelp",
         "settings.imageTransition", "transition.crossfade", "transition.none",
         "settings.about", "settings.about.intro", "settings.about.story", "settings.about.credits",

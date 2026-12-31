@@ -109,6 +109,10 @@ struct ImageCanvasView: View {
     @Environment(\.displayScale) private var displayScale
     @AppStorage(CanvasPreferenceKey.panDirection) private var panDirectionRaw = CanvasPanDirection.followFingers.rawValue
     @AppStorage(CanvasPreferenceKey.navigationAxis) private var navigationAxisRaw = TrackpadNavigationAxis.vertical.rawValue
+    @AppStorage(CanvasPreferenceKey.mouseWheelNavigation)
+    private var mouseWheelNavigationEnabled = CanvasPreferenceKey.defaultMouseWheelNavigationEnabled
+    @AppStorage(CanvasPreferenceKey.mouseDragZoom)
+    private var mouseDragZoomEnabled = CanvasPreferenceKey.defaultMouseDragZoomEnabled
     @AppStorage(CanvasPreferenceKey.imageTransitionStyle)
     private var imageTransitionStyleRaw = ImageTransitionStyle.crossfade.rawValue
     @AppStorage(CanvasPreferenceKey.canvasPaddingPercent)
@@ -420,6 +424,8 @@ struct ImageCanvasView: View {
                     animatesTransitions: animatesImageTransitions,
                     panDirection: panDirection,
                     navigationAxis: navigationAxis,
+                    mouseWheelNavigationEnabled: mouseWheelNavigationEnabled,
+                    mouseDragZoomEnabled: mouseDragZoomEnabled,
                     canvasScale: canvasScale,
                     onZoomCommit: { zoom in
                         browser.zoom = ImageViewportGeometry.clampedZoom(zoom)

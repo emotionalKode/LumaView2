@@ -699,7 +699,7 @@ final class LumaViewCoreTests: XCTestCase {
                     model.refresh()
                     model.select(DefaultImageFormat.common[0], enabled: true)
                     model.select(DefaultImageFormat.common[1], enabled: true)
-                    let size = CGSize(width: 560, height: tab == 0 ? 540 : 510)
+                    let size = CGSize(width: 560, height: tab == 0 ? 640 : 510)
                     let root = LumaSettingsView(updateChecker: UpdateChecker(defaults: preferences), defaultApplications: model, initialTab: tab)
                         .defaultAppStorage(preferences)
                     let host = NSHostingView(rootView: root)
@@ -2713,6 +2713,9 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(L10n(language: .english).text("toolbar.info"), "Image information")
         XCTAssertEqual(L10n(language: .chinese).text("toolbar.next"), "下一张（→）")
         XCTAssertEqual(L10n(language: .chinese).text("toolbar.info"), "图片信息")
+        XCTAssertEqual(L10n(language: .chinese).text("settings.mouseControls"), "鼠标操作")
+        XCTAssertEqual(L10n(language: .chinese).text("settings.mouseWheelNavigation"), "滚轮切换图片")
+        XCTAssertEqual(L10n(language: .chinese).text("settings.mouseDragZoom"), "按住左键拖动缩放")
         XCTAssertEqual(L10n(language: .chinese).text("toolbar.rotateLeft"), "向左旋转")
         XCTAssertEqual(L10n(language: .japanese).text("system.menu.file"), "ファイル")
         XCTAssertEqual(L10n(language: .japanese).text("toolbar.next"), "次の画像（→）")
@@ -4164,6 +4167,46 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertNil(recognizer.consume(sample(80, 0, .momentum)))
         XCTAssertNil(recognizer.consume(sample(80, 0, .momentum)))
         XCTAssertNil(recognizer.consume(sample(0, 0, .ended)))
+    }
+
+    // MARK: - Mouse controls
+
+    func testMouseWheelNavigationMapsWheelDirectionAndDebouncesBursts() {
+        var recognizer = MouseWheelNavigationRecognizer()
+        XCTAssertNil(recognizer.consume(verticalDelta: 0.4, timestamp: 10))
+        XCTAssertEqual(recognizer.consume(verticalDelta: 0.6, timestamp: 10.01), .next)
+        XCTAssertNil(recognizer.consume(verticalDelta: 3, timestamp: 10.02),
+                     "A burst from one detent must not skip another image")
+        XCTAssertNil(recognizer.consume(verticalDelta: -3, timestamp: 10.05))
+        XCTAssertEqual(recognizer.consume(verticalDelta: -1, timestamp: 10.09), .previous)
+
+        var reversal = MouseWheelNavigationRecognizer()
+        XCTAssertNil(reversal.consume(verticalDelta: 0.6, timestamp: 20))
+        XCTAssertNil(reversal.consume(verticalDelta: -0.8, timestamp: 20.01))
+        XCTAssertNil(reversal.consume(verticalDelta: 0.4, timestamp: 20.02))
+        XCTAssertEqual(reversal.consume(verticalDelta: 0.6, timestamp: 20.03), .next)
+
+        var invalid = MouseWheelNavigationRecognizer()
+        XCTAssertNil(invalid.consume(verticalDelta: .nan, timestamp: 30))
+        XCTAssertNil(invalid.consume(verticalDelta: 1, timestamp: .infinity))
+        XCTAssertEqual(invalid.consume(verticalDelta: 1, timestamp: 31), .next)
+    }
+
+    func testMouseDragZoomUsesUpwardTravelToEnlargeAndClampsLimits() {
+        XCTAssertEqual(MouseDragZoomGeometry.zoom(startingAt: 1, verticalTravel: -180),
+                       2, accuracy: 0.000_001)
+        XCTAssertEqual(MouseDragZoomGeometry.zoom(startingAt: 1, verticalTravel: 180),
+                       0.5, accuracy: 0.000_001)
+        XCTAssertGreaterThan(MouseDragZoomGeometry.zoom(startingAt: 1, verticalTravel: -40), 1)
+        XCTAssertLessThan(MouseDragZoomGeometry.zoom(startingAt: 1, verticalTravel: 40), 1)
+        XCTAssertEqual(MouseDragZoomGeometry.zoom(startingAt: 12, verticalTravel: -100_000),
+                       ImageViewportState.maximumZoom, accuracy: 0.000_001)
+        XCTAssertEqual(MouseDragZoomGeometry.zoom(startingAt: 0.15, verticalTravel: 100_000),
+                       ImageViewportState.minimumZoom, accuracy: 0.000_001)
+        XCTAssertEqual(MouseDragZoomGeometry.zoom(startingAt: 2, verticalTravel: .nan),
+                       2, accuracy: 0.000_001)
+        XCTAssertEqual(CanvasPreferenceKey.defaultMouseWheelNavigationEnabled, true)
+        XCTAssertEqual(CanvasPreferenceKey.defaultMouseDragZoomEnabled, true)
     }
 
     @MainActor

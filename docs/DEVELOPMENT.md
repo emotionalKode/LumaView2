@@ -78,8 +78,9 @@ live updates.
 `InteractiveImageView` is an AppKit canvas behind the SwiftUI status, loading
 and information layers. It draws the presented bitmap from an explicit
 normalized viewport (`zoom` plus the image point at the viewport center).
-`CanvasInteraction.swift` contains the pure viewport geometry and the
-two-finger navigation recognizer.
+`CanvasInteraction.swift` contains the pure viewport geometry, the two-finger
+navigation recognizer, the ordinary-wheel recognizer and the left-button drag
+zoom mapping.
 
 - Pinch magnification uses `NSEvent.magnification` increments and holds the
   image point below the pointer. Axes whose canvas cannot scroll remain
@@ -90,8 +91,8 @@ two-finger navigation recognizer.
   always fits the complete padded canvas.
 - Two-finger scrolling pans while zoomed and retains AppKit momentum. The
   `luma.canvasPanDirection` preference selects `followFingers` (default) or
-  reversed movement. A modified scroll or non-precise wheel never switches
-  files.
+  reversed movement. A modified scroll never enters the mouse-wheel
+  navigator; non-precise wheel events are described below.
 - At fit zoom or below, one deliberate unmodified precise swipe switches one
   adjacent file. `luma.trackpadNavigationAxis` selects `vertical` (default:
   swipe up for next, swipe down for previous) or `horizontal`. Direction is
@@ -99,6 +100,22 @@ two-finger navigation recognizer.
   momentum-only gestures do not navigate. Recognition locks direction after
   6 points, requires a 1.25:1 primary-axis bias and commits at 30 points along
   the selected axis. Momentum remains excluded, so each flick switches once.
+- `luma.mouseWheelNavigationEnabled` defaults to `true`. Unmodified,
+  non-precise vertical wheel events switch to the next file when rolled down
+  and to the previous file when rolled up, at both fit and zoomed states.
+  Physical direction is normalized across Natural Scrolling. A 1-line trigger
+  threshold and 80 ms burst interval prevent a single detent from skipping
+  several files. Predominantly horizontal wheel events fall through to the
+  existing pan path. When the preference is off, coarse wheels retain the
+  previous zoomed-image pan behavior and never browse.
+- `luma.mouseDragZoomEnabled` defaults to `true`. A single left-button press
+  starts a candidate gesture; at least 3 points of vertical travel are needed
+  before it takes over the canvas. Dragging upward enlarges and dragging
+  downward shrinks around the pressed point. Vertical travel of 180 points
+  doubles or halves the starting zoom, and the target remains clamped to the
+  shared 0.15–12 zoom range. Preview zoom is committed on mouse-up, cancelled
+  by a document or rotation change, and still takes precedence only on a
+  single click; double-click continues to fit the image.
 - Continuing previous at the first file or next at the last file keeps the
   selection unchanged and publishes a window-local transient status for 1.35
   seconds. The canvas presents it as a centered, non-hit-testing capsule

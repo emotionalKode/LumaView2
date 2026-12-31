@@ -16,6 +16,11 @@
 "settings.imageTransition" = "画像切り替えアニメーション";
 "transition.crossfade" = "ソフトクロスフェード";
 "transition.none" = "なし";
+"settings.mouseControls" = "マウス操作";
+"settings.mouseWheelNavigation" = "ホイールで画像を切り替え";
+"settings.mouseWheelNavigationHelp" = "ホイールを上に回すと前の画像、下に回すと次の画像に切り替わります。";
+"settings.mouseDragZoom" = "左ボタンのドラッグで拡大／縮小";
+"settings.mouseDragZoomHelp" = "画像上でマウスの左ボタンを押したまま、上へドラッグすると拡大、下へドラッグすると縮小します。";
 "settings.about" = "このアプリについて";
 "settings.about.intro" = "LumaView2 は、MacBook のトラックパッドでの軽快で洗練された閲覧体験を目指す、独立して維持されているオープンソースの画像ビューアです。独立した派生プロジェクトであり、オリジナルプロジェクトの公式リリースではありません。";
 "settings.about.story" = "オリジナルの LumaView は ixiehao によって作成されました。2 本指での画像切り替え、ピンチズーム、連続閲覧をより自然にするため、emotionalKode がプロジェクトをフォークし、ポインターを基準にしたズーム、設定可能なジェスチャー、統一されたウインドウサイズ、キャンバスの余白、最初と最後の画像を知らせる表示、クロスフェード遷移を追加しました。";

@@ -16,6 +16,11 @@
 "settings.imageTransition" = "Transición entre imágenes";
 "transition.crossfade" = "Fundido suave";
 "transition.none" = "Ninguna";
+"settings.mouseControls" = "Controles del ratón";
+"settings.mouseWheelNavigation" = "Cambiar imagen con la rueda";
+"settings.mouseWheelNavigationHelp" = "Desplaza la rueda hacia arriba para ver la imagen anterior y hacia abajo para la siguiente.";
+"settings.mouseDragZoom" = "Ampliar arrastrando el botón izquierdo";
+"settings.mouseDragZoomHelp" = "Mantén pulsado el botón izquierdo sobre la imagen, arrastra hacia arriba para ampliar y hacia abajo para reducir.";
 "settings.about" = "Acerca de";
 "settings.about.intro" = "LumaView2 es un visor de imágenes de código abierto mantenido de forma independiente, centrado en una experiencia ligera y cuidada para el trackpad de MacBook. Es un proyecto derivado independiente y no una versión oficial del proyecto original.";
 "settings.about.story" = "El LumaView original fue creado por ixiehao. Para que la navegación con dos dedos, el zoom con gesto de pinza y la exploración continua resultaran más naturales, emotionalKode creó un fork del proyecto y añadió zoom anclado al puntero, controles gestuales configurables, un tamaño de ventana unificado, margen de lienzo, avisos al llegar a la primera o última imagen y transiciones de fundido.";

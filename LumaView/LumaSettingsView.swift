@@ -10,6 +10,10 @@ struct LumaSettingsView: View {
     @AppStorage("luma.appearance") private var appearanceRaw = AppAppearance.system.rawValue
     @AppStorage(CanvasPreferenceKey.panDirection) private var panDirectionRaw = CanvasPanDirection.followFingers.rawValue
     @AppStorage(CanvasPreferenceKey.navigationAxis) private var navigationAxisRaw = TrackpadNavigationAxis.vertical.rawValue
+    @AppStorage(CanvasPreferenceKey.mouseWheelNavigation)
+    private var mouseWheelNavigationEnabled = CanvasPreferenceKey.defaultMouseWheelNavigationEnabled
+    @AppStorage(CanvasPreferenceKey.mouseDragZoom)
+    private var mouseDragZoomEnabled = CanvasPreferenceKey.defaultMouseDragZoomEnabled
     @AppStorage(CanvasPreferenceKey.imageTransitionStyle)
     private var imageTransitionStyleRaw = ImageTransitionStyle.crossfade.rawValue
     @AppStorage(CanvasPreferenceKey.canvasPaddingPercent)
@@ -40,7 +44,7 @@ struct LumaSettingsView: View {
         return max(260, width)
     }
     private var settingsHeight: CGFloat {
-        if tab == 0 { return updateChecker.hasUpdate ? 580 : 540 }
+        if tab == 0 { return updateChecker.hasUpdate ? 680 : 640 }
         return 510
     }
     private var windowSizeSliderValue: Binding<Double> {
@@ -111,6 +115,29 @@ struct LumaSettingsView: View {
                     }
                     .labelsHidden().pickerStyle(.menu)
                     .accessibilityIdentifier("settings.language")
+                }
+            }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text(l.text("settings.mouseControls"))
+                    .font(.headline)
+                row("settings.mouseWheelNavigation") {
+                    Toggle("", isOn: $mouseWheelNavigationEnabled)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .accessibilityLabel(l.text("settings.mouseWheelNavigation"))
+                        .accessibilityIdentifier("settings.mouseWheelNavigation")
+                        .help(l.text("settings.mouseWheelNavigationHelp"))
+                }
+                row("settings.mouseDragZoom") {
+                    Toggle("", isOn: $mouseDragZoomEnabled)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .accessibilityLabel(l.text("settings.mouseDragZoom"))
+                        .accessibilityIdentifier("settings.mouseDragZoom")
+                        .help(l.text("settings.mouseDragZoomHelp"))
                 }
             }
 

@@ -16,6 +16,11 @@
 "settings.imageTransition" = "Image transition";
 "transition.crossfade" = "Soft crossfade";
 "transition.none" = "None";
+"settings.mouseControls" = "Mouse controls";
+"settings.mouseWheelNavigation" = "Scroll wheel switches images";
+"settings.mouseWheelNavigationHelp" = "Scroll up for the previous image and down for the next.";
+"settings.mouseDragZoom" = "Left-button drag zoom";
+"settings.mouseDragZoomHelp" = "Hold the left mouse button on the image, drag up to zoom in, and drag down to zoom out.";
 "settings.about" = "About";
 "settings.about.intro" = "LumaView2 is an independently maintained open-source image viewer focused on a refined, lightweight experience for the MacBook trackpad. It is an independent derivative and is not an official release of the original project.";
 "settings.about.story" = "The original LumaView was created by ixiehao. To make two-finger navigation, pinch zooming, and continuous browsing feel more natural, emotionalKode forked the project and added pointer-anchored zoom, configurable gesture controls, a unified window size, canvas buffering, first/last-image feedback, and crossfade transitions.";
