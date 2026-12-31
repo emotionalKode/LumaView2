@@ -19,6 +19,7 @@ keys, affected files, and verification status are recorded in
 
 This is the first unsigned Apple Silicon developer preview of the fork. It is
 not notarized by Apple and is not an official LumaView release.
+[Download the Apple Silicon ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.0-preview.1/LumaView2-arm64-preview.zip).
 
 - Add pointer-anchored pinch zoom, zoomed two-finger panning, configurable pan
   direction and configurable horizontal/vertical swipe navigation.

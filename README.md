@@ -12,6 +12,12 @@
 > below belong to the **original upstream 2.0.1 release**, not to this fork's
 > unsigned preview builds.
 
+## LumaView2 1.0.0 Preview 1
+
+[Apple Silicon arm64 preview ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.0-preview.1/LumaView2-arm64-preview.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.0-preview.1/LumaView2-arm64-preview.zip.sha256) · [Release notes](https://github.com/emotionalKode/LumaView2/releases/tag/v1.0.0-preview.1)
+
+Apple Silicon only · ad-hoc signed · not notarized by Apple · early developer preview.
+
 Open an image or folder and browse with the arrow keys. Everyday controls stay
 close at hand.
 

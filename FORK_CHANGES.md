@@ -13,6 +13,7 @@
 - 独立发布身份：**LumaView2 1.0.0**，Bundle ID
   `com.emotionalkode.lumaview2`，Build `1`
 - 首个测试版标签：`v1.0.0-preview.1`
+- 发布页：<https://github.com/emotionalKode/LumaView2/releases/tag/v1.0.0-preview.1>
 - 许可：继续使用原版 MIT License，保留原作者版权声明
 
 本次二开专注于 **MacBook 触控板手势、画布与窗口体验、切图动画**。
@@ -210,12 +211,19 @@
   - 首尾提示居中显示、自动消失且不重复写入底部状态栏
 - `project.pbxproj`、YAML、七种语言键集合及 `git diff --check` 通过。
 
-### 仍需完整 Xcode / 真机确认
+### GitHub 与预览发布状态
 
+- GitHub Actions 的 `Validate x86_64` 已在实现提交 `e2b1519` 上通过核心测试与
+  Release 构建；后续 `600d7cf` 只调整预览工作流 runner。
+- 托管 Apple Silicon `Validate arm64` 两次在 GitHub 的 15 分钟分配窗口内
+  未获得 runner 而取消，因此不能宣称托管 arm64 XCTest 已通过。
+- `LumaView2 preview build` 已在 `macos-15-intel` runner 上交叉编译 arm64
+  并成功上传；产物已校验为 Mach-O arm64、ad-hoc 签名有效，Bundle ID、
+  版本、Build、最低系统与 AppIcon 均正确。
+- Release 资产 `LumaView2-arm64-preview.zip` 的 SHA-256：
+  `641ab370d8bbb94c926a61b4a419299560630f4115492518fb7e10ec2013590f`。
 - 本机没有完整 Xcode，因此未在本地执行完整 `xcodebuild` XCTest / XCUITest。
 - 触控板最终手感、真实惯性强度和不同 macOS 版本上的手势阶段仍需真机继续验收。
-- `Trackpad preview build` 工作流已配置；截至本文编写时该次 GitHub Actions
-  运行仍为排队状态，排队不代表构建或测试已通过，应以 Actions 最终结果为准。
 
 ## 7. 尚未改动的原版部分
 
@@ -226,4 +234,5 @@
 - 安装包脚本、上游网站静态文案与官网下载链接尚未全面改造成 LumaView2 专属版本
 - 独立应用图标和完整品牌视觉尚未最终定稿
 
-如需独立发布自己的版本，应另行处理品牌、Bundle ID、更新源、签名与公证。
+当前已发布未公证的 Apple Silicon 开发预览；正式稳定版仍需 Developer ID
+签名、Apple 公证、Gatekeeper 检查和 Intel/macOS 12 真机验证。
