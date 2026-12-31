@@ -24,6 +24,8 @@ keys, affected files, and verification status are recorded in
 - Update the About window tagline to “Simple, fluid image viewing on your Mac.”
 - Enable GitHub Issues on the Fork and restore the Report an Issue destination.
 - Replace the app icon and in-app Luma logo with the Fork's black-cat pixel artwork.
+- Optimize the three icon PNG resources to a 128-color palette while retaining
+  non-transparent pixels and near-lossless visual fidelity.
 
 ### 简体中文
 
@@ -31,6 +33,7 @@ keys, affected files, and verification status are recorded in
 - 关于窗口简介改为“在 Mac 上简单流畅地看图。”。
 - 启用 Fork 的 GitHub Issues，恢复“报告问题”链接。
 - 将 App 图标与应用内 Luma Logo 替换为 Fork 的黑猫像素风图标。
+- 将三份图标 PNG 优化为不透明 128 色调色板版本，在保持接近无损观感的同时显著减小包体。
 
 ## LumaView2 1.0.1 — 2026-12-31
 
