@@ -178,6 +178,21 @@
 "update.checking" = "확인 중…";
 
 "update.later" = "나중에";
+"update.installNow" = "지금 업데이트";
+"update.directHint" = "LumaView2가 업데이트를 자동으로 다운로드하고 검증해 설치한 뒤 다시 엽니다.";
+"update.installingTitle" = "LumaView2 업데이트 중";
+"update.failedTitle" = "업데이트를 설치할 수 없음";
+"update.phase.downloading" = "업데이트 다운로드 중…";
+"update.phase.verifying" = "업데이트 검증 중…";
+"update.phase.extracting" = "업데이트 압축 해제 중…";
+"update.phase.installing" = "설치 준비 중…";
+"update.phase.restarting" = "LumaView2 다시 시작 중…";
+"update.error.generic" = "업데이트를 설치할 수 없습니다. 나중에 다시 시도하거나 릴리스 페이지에서 직접 다운로드하세요.";
+"update.error.download" = "업데이트를 다운로드할 수 없습니다. 네트워크를 확인한 후 다시 시도하세요.";
+"update.error.digest" = "다운로드한 업데이트가 무결성 검사를 통과하지 못했습니다.";
+"update.error.invalidBundle" = "업데이트 패키지가 유효하지 않거나 이 앱과 일치하지 않습니다.";
+"update.error.unsafeLocation" = "업데이트하기 전에 LumaView2를 응용 프로그램 폴더로 이동하세요.";
+"update.error.notWritable" = "LumaView2가 있는 폴더에 쓸 수 없어 업데이트를 설치할 수 없습니다.";
 
 "defaults.otherCopy" = "%@ (다른 사본)";
 

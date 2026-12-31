@@ -192,10 +192,18 @@ struct LumaSettingsView: View {
                 }
                 if let update = updateChecker.availableUpdate {
                     HStack {
-                        Button(l.text("update.menu.available", update.version)) { updateChecker.openDownloadPage() }
+                        if update.canInstallDirectly {
+                            Button(l.text("update.installNow")) { updateChecker.installAvailableUpdate() }
+                                .buttonStyle(.borderedProminent)
+                            Button(l.text("update.viewVersion")) { updateChecker.openDownloadPage() }
+                        } else {
+                            Button(l.text("update.menu.available", update.version)) { updateChecker.openDownloadPage() }
+                        }
                         Spacer(minLength: 12)
-                        Button(l.text("button.downloadAndQuit")) { updateChecker.openDownloadAndQuit() }
-                            .help(l.text("update.quitHint"))
+                        if !update.canInstallDirectly {
+                            Button(l.text("button.downloadAndQuit")) { updateChecker.openDownloadAndQuit() }
+                                .help(l.text("update.quitHint"))
+                        }
                     }
                 }
                 Text(l.text("settings.updatePrivacy"))

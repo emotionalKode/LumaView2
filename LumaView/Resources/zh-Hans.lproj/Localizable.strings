@@ -178,6 +178,21 @@
 "update.checking" = "正在检查…";
 
 "update.later" = "稍后";
+"update.installNow" = "立即更新";
+"update.directHint" = "将自动下载、校验并安装更新，完成后重新打开 LumaView2。";
+"update.installingTitle" = "正在更新 LumaView2";
+"update.failedTitle" = "无法安装更新";
+"update.phase.downloading" = "正在下载更新…";
+"update.phase.verifying" = "正在校验更新…";
+"update.phase.extracting" = "正在解压更新…";
+"update.phase.installing" = "正在准备安装…";
+"update.phase.restarting" = "正在重启 LumaView2…";
+"update.error.generic" = "无法安装更新，请稍后重试或从发布页手动下载。";
+"update.error.download" = "无法下载更新，请检查网络后重试。";
+"update.error.digest" = "下载的更新未通过完整性校验。";
+"update.error.invalidBundle" = "更新包内容无效或与当前应用不匹配。";
+"update.error.unsafeLocation" = "请将 LumaView2 移到“应用程序”文件夹后再更新。";
+"update.error.notWritable" = "LumaView2 所在目录不可写，无法安装更新。";
 
 "defaults.otherCopy" = "%@（另一副本）";
 

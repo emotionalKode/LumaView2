@@ -2014,8 +2014,12 @@ struct LumaViewApp: App {
                 }
                 .disabled(updateChecker.isChecking)
                 if let update = updateChecker.availableUpdate {
-                    Button(l.text("update.menu.available", update.version)) {
-                        updateChecker.openDownloadPage()
+                    if update.canInstallDirectly {
+                        Button(l.text("update.installNow")) { updateChecker.installAvailableUpdate() }
+                    } else {
+                        Button(l.text("update.menu.available", update.version)) {
+                            updateChecker.openDownloadPage()
+                        }
                     }
                 }
                 Divider()

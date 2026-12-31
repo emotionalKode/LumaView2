@@ -2561,9 +2561,9 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertNil(LumaAboutVersion(version: nil, build: nil).number)
         XCTAssertEqual(LumaViewProjectLinks.developer.absoluteString, "https://github.com/emotionalKode")
         let current = LumaAboutVersion(bundle: .main)
-        XCTAssertEqual(current.number, "1.0.2")
-        XCTAssertEqual(current.build, "3")
-        XCTAssertEqual(L10n(language: .chinese).text("about.versionBuild", "1.0.2", "3"), "版本 1.0.2（3）")
+        XCTAssertEqual(current.number, "1.0.3")
+        XCTAssertEqual(current.build, "4")
+        XCTAssertEqual(L10n(language: .chinese).text("about.versionBuild", "1.0.3", "4"), "版本 1.0.3（4）")
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.lumaView.licenseText()).contains("Copyright (c) 2026 Xie Hao"))
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.tablerIcons.licenseText()).contains("Paweł Kuna"))
     }
@@ -3044,6 +3044,74 @@ final class LumaViewCoreTests: XCTestCase {
             draft: false,
             prerelease: false
         ).update(newerThan: installed, expectedRepositoryPath: "emotionalKode/LumaView2"))
+    }
+
+    func testDirectUpdateRequiresExpectedForkAssetAndDigest() throws {
+        let digest = String(repeating: "a", count: 64)
+        let asset = GitHubReleaseAsset(
+            name: "LumaView2-1.0.4-macOS-arm64-adhoc.zip",
+            browserDownloadURL: try XCTUnwrap(URL(string:
+                "https://github.com/emotionalKode/LumaView2/releases/download/v1.0.4/LumaView2-1.0.4-macOS-arm64-adhoc.zip")),
+            digest: "sha256:\(digest)"
+        )
+        let release = GitHubRelease(
+            tagName: "v1.0.4",
+            htmlURL: try XCTUnwrap(URL(string: "https://github.com/emotionalKode/LumaView2/releases/tag/v1.0.4")),
+            draft: false,
+            prerelease: false,
+            assets: [asset]
+        )
+        let update = try XCTUnwrap(release.update(
+            newerThan: XCTUnwrap(ReleaseVersion(tag: "1.0.3")),
+            expectedRepositoryPath: "emotionalKode/LumaView2"
+        ))
+        XCTAssertTrue(update.canInstallDirectly)
+        XCTAssertEqual(update.installAsset?.sha256Hex, digest)
+
+        let wrongDigest = GitHubReleaseAsset(name: asset.name, browserDownloadURL: asset.browserDownloadURL,
+                                             digest: "sha256:not-a-digest")
+        XCTAssertFalse(GitHubRelease(tagName: release.tagName, htmlURL: release.htmlURL, draft: false, prerelease: false,
+                                     assets: [wrongDigest]).update(
+            newerThan: try XCTUnwrap(ReleaseVersion(tag: "1.0.3")),
+            expectedRepositoryPath: "emotionalKode/LumaView2"
+        )!.canInstallDirectly)
+
+        let wrongRepository = GitHubReleaseAsset(
+            name: asset.name,
+            browserDownloadURL: try XCTUnwrap(URL(string:
+                "https://github.com/other/LumaView2/releases/download/v1.0.4/LumaView2-1.0.4-macOS-arm64-adhoc.zip")),
+            digest: asset.digest
+        )
+        XCTAssertFalse(GitHubRelease(tagName: release.tagName, htmlURL: release.htmlURL, draft: false, prerelease: false,
+                                     assets: [wrongRepository]).update(
+            newerThan: try XCTUnwrap(ReleaseVersion(tag: "1.0.3")),
+            expectedRepositoryPath: "emotionalKode/LumaView2"
+        )!.canInstallDirectly)
+    }
+
+    func testDirectUpdateCandidateValidationAndLocationSafety() {
+        XCTAssertTrue(DirectUpdateInstaller.hasValidCandidateMetadata(
+            bundleIdentifier: "com.emotionalkode.lumaview2", version: "1.0.4", build: "5",
+            expectedVersion: "v1.0.4", currentBundleIdentifier: "com.emotionalkode.lumaview2", currentBuild: 4
+        ))
+        XCTAssertFalse(DirectUpdateInstaller.hasValidCandidateMetadata(
+            bundleIdentifier: "com.other.app", version: "1.0.4", build: "5",
+            expectedVersion: "v1.0.4", currentBundleIdentifier: "com.emotionalkode.lumaview2", currentBuild: 4
+        ))
+        XCTAssertFalse(DirectUpdateInstaller.hasValidCandidateMetadata(
+            bundleIdentifier: "com.emotionalkode.lumaview2", version: "1.0.4", build: "4",
+            expectedVersion: "v1.0.4", currentBundleIdentifier: "com.emotionalkode.lumaview2", currentBuild: 4
+        ))
+        XCTAssertFalse(DirectUpdateInstaller.hasValidCandidateMetadata(
+            bundleIdentifier: "com.emotionalkode.lumaview2", version: "1.0.5", build: "6",
+            expectedVersion: "v1.0.4", currentBundleIdentifier: "com.emotionalkode.lumaview2", currentBuild: 4
+        ))
+
+        XCTAssertTrue(DirectUpdateInstaller.isValidInstallLocation(URL(fileURLWithPath: "/Applications/LumaView2.app")))
+        XCTAssertFalse(DirectUpdateInstaller.isValidInstallLocation(URL(fileURLWithPath: "/Volumes/LumaView2/LumaView2.app")))
+        XCTAssertFalse(DirectUpdateInstaller.isValidInstallLocation(URL(fileURLWithPath:
+            "/private/var/folders/x/AppTranslocation/123/d/LumaView2.app")))
+        XCTAssertFalse(DirectUpdateInstaller.isValidInstallLocation(URL(fileURLWithPath: "/tmp/LumaView2.zip")))
     }
 
     @MainActor

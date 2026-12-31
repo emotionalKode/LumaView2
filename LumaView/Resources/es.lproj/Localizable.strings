@@ -178,6 +178,21 @@
 "update.checking" = "Buscando…";
 
 "update.later" = "Más tarde";
+"update.installNow" = "Actualizar ahora";
+"update.directHint" = "LumaView2 descargará, verificará e instalará la actualización y se volverá a abrir automáticamente.";
+"update.installingTitle" = "Actualizando LumaView2";
+"update.failedTitle" = "No se pudo instalar la actualización";
+"update.phase.downloading" = "Descargando actualización…";
+"update.phase.verifying" = "Verificando actualización…";
+"update.phase.extracting" = "Extrayendo actualización…";
+"update.phase.installing" = "Preparando la instalación…";
+"update.phase.restarting" = "Reiniciando LumaView2…";
+"update.error.generic" = "No se pudo instalar la actualización. Inténtalo más tarde o descárgala desde la página de versiones.";
+"update.error.download" = "No se pudo descargar la actualización. Comprueba la red e inténtalo de nuevo.";
+"update.error.digest" = "La actualización descargada no superó la comprobación de integridad.";
+"update.error.invalidBundle" = "El paquete de actualización no es válido o no coincide con esta app.";
+"update.error.unsafeLocation" = "Mueve LumaView2 a Aplicaciones antes de actualizarlo.";
+"update.error.notWritable" = "La carpeta que contiene LumaView2 no permite escritura, por lo que no se puede instalar la actualización.";
 
 "defaults.otherCopy" = "%@ (otra copia)";
 

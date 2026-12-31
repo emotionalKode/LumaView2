@@ -32,6 +32,28 @@ struct ReleaseVersion: Comparable, Equatable, Sendable {
 struct AvailableUpdate: Equatable, Sendable {
     let version: String
     let downloadURL: URL
+    let installAsset: GitHubReleaseAsset?
+
+    var canInstallDirectly: Bool { installAsset?.sha256Hex != nil }
+}
+
+struct GitHubReleaseAsset: Decodable, Equatable, Sendable {
+    let name: String
+    let browserDownloadURL: URL
+    let digest: String?
+
+    enum CodingKeys: String, CodingKey {
+        case name
+        case browserDownloadURL = "browser_download_url"
+        case digest
+    }
+
+    var sha256Hex: String? {
+        guard let digest, digest.lowercased().hasPrefix("sha256:") else { return nil }
+        let hex = String(digest.dropFirst("sha256:".count)).lowercased()
+        guard hex.count == 64, hex.allSatisfy(\.isHexDigit) else { return nil }
+        return hex
+    }
 }
 
 struct GitHubRelease: Decodable {
@@ -39,6 +61,7 @@ struct GitHubRelease: Decodable {
     let htmlURL: URL
     let draft: Bool
     let prerelease: Bool
+    var assets: [GitHubReleaseAsset]? = nil
 
     enum CodingKeys: String, CodingKey {
         case tagName = "tag_name"
@@ -63,7 +86,27 @@ struct GitHubRelease: Decodable {
     ) -> AvailableUpdate? {
         guard let releaseVersion = stableVersion(expectedRepositoryPath: expectedRepositoryPath),
               installedVersion < releaseVersion else { return nil }
-        return AvailableUpdate(version: tagName, downloadURL: htmlURL)
+        return AvailableUpdate(version: tagName, downloadURL: htmlURL,
+                               installAsset: installAsset(for: releaseVersion, repository: expectedRepositoryPath))
+    }
+
+    private func installAsset(for version: ReleaseVersion, repository: String) -> GitHubReleaseAsset? {
+        let versionString = "\(version.major).\(version.minor).\(version.patch)"
+        let tag = "v\(versionString)"
+        let expectedName = "LumaView2-\(versionString)-macOS-arm64-adhoc.zip"
+        let expectedPath = "/\(repository)/releases/download/\(tag)/\(expectedName)"
+        return assets?.first { asset in
+            asset.name == expectedName
+                && asset.sha256Hex != nil
+                && asset.browserDownloadURL.scheme == "https"
+                && asset.browserDownloadURL.host == "github.com"
+                && asset.browserDownloadURL.port == nil
+                && asset.browserDownloadURL.user == nil
+                && asset.browserDownloadURL.password == nil
+                && asset.browserDownloadURL.path == expectedPath
+                && asset.browserDownloadURL.query == nil
+                && asset.browserDownloadURL.fragment == nil
+        }
     }
 }
 
@@ -100,6 +143,7 @@ enum LumaViewProjectLinks {
 final class UpdateChecker: ObservableObject {
     @Published private(set) var availableUpdate: AvailableUpdate?
     @Published private(set) var notice: UpdateCheckNotice?
+    var installHandler: ((AvailableUpdate) -> Void)?
 
     private let session: URLSession
     private let currentVersion: ReleaseVersion
@@ -215,7 +259,9 @@ final class UpdateChecker: ObservableObject {
             guard url.path.hasPrefix(prefix) else { return }
             let tag = String(url.path.dropFirst(prefix.count))
             guard !tag.contains("/"), let version = ReleaseVersion(tag: tag) else { return }
-            availableUpdate = currentVersion < version ? AvailableUpdate(version: tag, downloadURL: url) : nil
+            availableUpdate = currentVersion < version
+                ? AvailableUpdate(version: tag, downloadURL: url, installAsset: nil)
+                : nil
             outcome = availableUpdate == nil ? .upToDate : .available
         } catch {
             // Offline or inaccessible services must not interrupt image viewing.
@@ -224,6 +270,11 @@ final class UpdateChecker: ObservableObject {
 
     func dismissNotice() {
         notice = nil
+    }
+
+    func installAvailableUpdate() {
+        guard let update = availableUpdate, update.canInstallDirectly else { return }
+        installHandler?(update)
     }
 
     @discardableResult
@@ -262,8 +313,13 @@ struct UpdateAvailableBanner: View {
                     .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                     .lineLimit(1)
                 Spacer(minLength: 12)
-                Button(l.text("update.viewVersion")) {
-                    if checker.openDownloadPage() { checker.dismissBanner() }
+                Button(l.text(update.canInstallDirectly ? "update.installNow" : "update.viewVersion")) {
+                    if update.canInstallDirectly {
+                        checker.dismissBanner()
+                        checker.installAvailableUpdate()
+                    } else if checker.openDownloadPage() {
+                        checker.dismissBanner()
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
@@ -285,9 +341,11 @@ struct UpdateAvailableBanner: View {
 final class UpdateNoticePresenter {
     private weak var checker: UpdateChecker?
     private var presenting = false
+    private var installing = false
     init(checker: UpdateChecker) {
         self.checker = checker
         checker.noticeHandler = { [weak self] notice in self?.present(notice) }
+        checker.installHandler = { [weak self] update in self?.install(update) }
     }
     private func present(_ notice: UpdateCheckNotice) {
         guard let checker, !presenting else { return }
@@ -305,10 +363,17 @@ final class UpdateNoticePresenter {
             alert.messageText = l.text("update.check.title")
             switch notice {
             case .available:
-                alert.informativeText = l.text("update.available", update?.version ?? "") + "\n\n" + l.text("update.quitHint")
-                alert.addButton(withTitle: l.text("update.viewVersion"))
-                alert.addButton(withTitle: l.text("update.later")).keyEquivalent = "\u{1b}"
-                alert.addButton(withTitle: l.text("button.downloadAndQuit"))
+                if update?.canInstallDirectly == true {
+                    alert.informativeText = l.text("update.available", update?.version ?? "") + "\n\n" + l.text("update.directHint")
+                    alert.addButton(withTitle: l.text("update.installNow"))
+                    alert.addButton(withTitle: l.text("update.later")).keyEquivalent = "\u{1b}"
+                    alert.addButton(withTitle: l.text("update.viewVersion"))
+                } else {
+                    alert.informativeText = l.text("update.available", update?.version ?? "") + "\n\n" + l.text("update.quitHint")
+                    alert.addButton(withTitle: l.text("update.viewVersion"))
+                    alert.addButton(withTitle: l.text("update.later")).keyEquivalent = "\u{1b}"
+                    alert.addButton(withTitle: l.text("button.downloadAndQuit"))
+                }
             case .upToDate:
                 alert.informativeText = l.text("update.check.upToDate")
                 alert.addButton(withTitle: l.text("button.ok"))
@@ -330,6 +395,20 @@ final class UpdateNoticePresenter {
             }
             presenting = false
             guard notice == .available else { return }
+            if update?.canInstallDirectly == true {
+                switch response {
+                case .alertFirstButtonReturn:
+                    checker.dismissBanner()
+                    checker.installAvailableUpdate()
+                case .alertSecondButtonReturn:
+                    checker.dismissBanner()
+                case .alertThirdButtonReturn:
+                    if checker.openDownloadPage() { checker.dismissBanner() }
+                default:
+                    break
+                }
+                return
+            }
             switch response {
             case .alertFirstButtonReturn:
                 if checker.openDownloadPage() { checker.dismissBanner() }
@@ -339,6 +418,58 @@ final class UpdateNoticePresenter {
                 checker.openDownloadAndQuit()
             default:
                 break
+            }
+        }
+    }
+
+    private func install(_ update: AvailableUpdate) {
+        guard !installing else { return }
+        installing = true
+        let language = AppLanguage(rawValue: UserDefaults.standard.string(forKey: "luma.language") ?? "") ?? .automatic
+        let l = L10n(language: language)
+        let panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 104),
+            styleMask: [.titled], backing: .buffered, defer: false
+        )
+        panel.title = l.text("update.installingTitle")
+        panel.isReleasedWhenClosed = false
+        let label = NSTextField(labelWithString: l.text(DirectUpdatePhase.downloading.rawValue))
+        label.frame = NSRect(x: 54, y: 42, width: 260, height: 24)
+        let spinner = NSProgressIndicator(frame: NSRect(x: 22, y: 42, width: 20, height: 20))
+        spinner.style = .spinning
+        spinner.controlSize = .small
+        spinner.startAnimation(nil)
+        panel.contentView?.addSubview(spinner)
+        panel.contentView?.addSubview(label)
+        let host = checker?.noticeWindow
+        if let host, host.isVisible {
+            host.beginSheet(panel)
+        } else {
+            panel.center()
+            panel.makeKeyAndOrderFront(nil)
+        }
+        Task { @MainActor in
+            do {
+                try await DirectUpdateInstaller.install(update: update) { phase in
+                    label.stringValue = l.text(phase.rawValue)
+                }
+            } catch {
+                if let host, host.isVisible, host.attachedSheet === panel {
+                    host.endSheet(panel)
+                } else {
+                    panel.orderOut(nil)
+                }
+                installing = false
+                let key = (error as? DirectUpdateError)?.rawValue ?? DirectUpdateError.unavailable.rawValue
+                let failure = NSAlert()
+                failure.messageText = l.text("update.failedTitle")
+                failure.informativeText = l.text(key)
+                failure.addButton(withTitle: l.text("button.ok"))
+                if let host, host.isVisible {
+                    failure.beginSheetModal(for: host, completionHandler: nil)
+                } else {
+                    failure.runModal()
+                }
             }
         }
     }

@@ -10,10 +10,10 @@
 - 开发分支：`feature/trackpad-navigation-anchored-zoom`
 - 上游基线：`9f97124`（v2.0.1 之后的上游 `main`）
 - 功能实现提交：`1651401` — `Add configurable trackpad gestures and image transitions`
-- 当前发布身份：**LumaView2 1.0.2**，Bundle ID
-  `com.emotionalkode.lumaview2`，Build `3`
+- 当前发布身份：**LumaView2 1.0.3**，Bundle ID
+  `com.emotionalkode.lumaview2`，Build `4`
 - 首次测试版标签：`v1.0.0-preview.1`
-- 当前发布页：<https://github.com/emotionalKode/LumaView2/releases/tag/v1.0.2>
+- 当前发布页：<https://github.com/emotionalKode/LumaView2/releases/tag/v1.0.3>
 - 许可：继续使用原版 MIT License，保留原作者版权声明
 
 本次二开专注于 **MacBook 触控板手势、画布与窗口体验、切图动画**。
@@ -119,6 +119,15 @@
 - 开始捏合、双击适合窗口、放大后的平移或离开窗口会结束当前过渡。
 - 系统开启“减少动态效果”时自动无动画切换。
 
+### 一键直接更新
+
+- 从 1.0.3 开始，检测到新版本后可在更新弹窗、更新横幅、设置和帮助菜单中选择“立即更新”，不再只打开下载页。
+- 使用 GitHub Release API 返回的 arm64 ZIP SHA-256 digest 校验下载内容；解压后继续验证 Bundle ID、目标版本、递增的 Build、可执行文件、代码签名及 arm64 架构。
+- 新 App 先复制到当前 App 同目录的隐藏暂存路径；独立 shell helper 等待旧进程退出后原子替换，失败会恢复备份，成功后自动重新打开。
+- 只读 DMG、App Translocation、不可写目录或无效更新包都会保留当前版本并显示本地化错误。
+- 提供独立更新进度面板：下载、校验、解压、准备安装、重启五个阶段。
+- `1.0.3` 是首个带直接更新器的引导版本；已经安装的 `1.0.2` 仍需手动安装一次 `1.0.3`，之后才能一键更新到 `1.0.4` 及更新版本。
+
 ## 4. 设置项汇总
 
 新增选项位于 `设置 → 通用`：
@@ -191,6 +200,8 @@
   - 增加第三个“关于”分页
 - `LumaView/SettingsAboutPane.swift`
   - 项目来源、动机、作者责任、AI 协助披露与五组来源链接
+- `LumaView/DirectUpdateInstaller.swift`
+  - GitHub digest 校验、ZIP 解压、候选 App 验证、安全替换、回滚及重启
 - `LumaView/Localization.swift` 与七个 `Localizable.strings`
   - 新设置项和边界反馈本地化
 - `LumaView/ImageCanvasView.swift` 的渲染状态
@@ -226,9 +237,6 @@
 - `LumaView2 release build` 已在 `macos-15-intel` runner 上交叉编译 arm64
   并成功上传；产物已校验为 Mach-O arm64、ad-hoc 签名有效，Bundle ID、
   版本、Build、最低系统与 AppIcon 均正确。
-- `v1.0.2` Release 资产 `LumaView2-1.0.2-macOS-arm64-adhoc.zip` 为
-  1,901,378 字节，SHA-256：
-  `57f494239d94b66f8699ca976343035ef61fb34a526a91ada72081ccc27ef203`。
 - 本机没有完整 Xcode，因此未在本地执行完整 `xcodebuild` XCTest / XCUITest。
 - 触控板最终手感、真实惯性强度和不同 macOS 版本上的手势阶段仍需真机继续验收。
 
@@ -240,5 +248,5 @@
 - 工具栏 Tabler 图标、安装包背景和上游网站素材仍沿用原项目，需遵守原许可与品牌边界
 - 安装包脚本、上游网站静态文案与官网下载链接尚未全面改造成 LumaView2 专属版本
 
-当前已发布未公证的 Apple Silicon 1.0.2；经过 Apple 公证的正式稳定版仍需 Developer ID
+当前已发布未公证的 Apple Silicon 1.0.3；经过 Apple 公证的正式稳定版仍需 Developer ID
 签名、Apple 公证、Gatekeeper 检查和 Intel/macOS 12 真机验证。

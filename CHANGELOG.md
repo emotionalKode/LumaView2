@@ -15,6 +15,24 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.0.3 — 2026-12-31
+
+This is an unsigned Apple Silicon release of the fork. It is ad-hoc signed,
+not notarized by Apple, and not an official LumaView release.
+
+### English
+
+- Add one-click direct updates: download the verified arm64 release archive,
+  check GitHub's SHA-256 digest and app metadata/signature, then replace the
+  app safely, relaunch, or roll back without damaging the installed copy.
+- Show a dedicated progress panel and localized failure messages for download,
+  integrity, package and installation-location problems.
+
+### 简体中文
+
+- 新增一键直接更新：下载已校验的 arm64 发行包，核对 GitHub SHA-256、应用元数据与签名后安全替换并重启；失败时回滚，不破坏现有 App。
+- 新增独立更新进度面板，以及下载、完整性、安装包和目录权限问题的本地化错误提示。
+
 ## LumaView2 1.0.2 — 2026-12-31
 
 This is an unsigned Apple Silicon release of the fork. It is ad-hoc signed,

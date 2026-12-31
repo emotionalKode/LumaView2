@@ -19,6 +19,9 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 
     static let requiredLocalizationKeys = [
         "button.downloadAndQuit", "update.quitHint", "update.downloadUnavailable", "update.viewVersion",
+        "update.installNow", "update.directHint", "update.installingTitle", "update.failedTitle",
+        "update.phase.downloading", "update.phase.verifying", "update.phase.extracting", "update.phase.installing", "update.phase.restarting",
+        "update.error.generic", "update.error.download", "update.error.digest", "update.error.invalidBundle", "update.error.unsafeLocation", "update.error.notWritable",
         "menu.moveToTrash", "button.cancel", "trash.confirmTitle", "trash.confirmMessage", "trash.failed",
         "menu.openNewWindows", "menu.openNewWindowsTitle", "menu.keepStatusVisible", "preview.passwordRequired", "preview.fileTooLarge", "preview.unreadable", "preview.cannotDecode", "update.checking", "update.later", "defaults.otherCopy",
         "settings.general", "settings.defaultApplications", "defaults.description", "defaults.format", "defaults.extensions",

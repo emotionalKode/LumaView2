@@ -38,7 +38,7 @@ final class LumaViewLaunchTests: XCTestCase {
         XCTAssertTrue(version.exists)
         let versionText = try XCTUnwrap([version.value as? String, version.label].compactMap { $0 }
             .first { $0.hasPrefix("Version ") })
-        XCTAssertTrue(version.label.contains("1.0.2") || versionText.contains("1.0.2"))
+        XCTAssertTrue(version.label.contains("1.0.3") || versionText.contains("1.0.3"))
         XCTAssertTrue(about.buttons["about.checkForUpdates"].exists)
         XCTAssertFalse(about.buttons["about.copyVersion"].exists)
 

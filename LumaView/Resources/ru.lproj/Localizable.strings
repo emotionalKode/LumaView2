@@ -178,6 +178,21 @@
 "update.checking" = "Проверка…";
 
 "update.later" = "Позже";
+"update.installNow" = "Обновить";
+"update.directHint" = "LumaView2 загрузит, проверит и установит обновление, а затем автоматически откроется снова.";
+"update.installingTitle" = "Обновление LumaView2";
+"update.failedTitle" = "Не удалось установить обновление";
+"update.phase.downloading" = "Загрузка обновления…";
+"update.phase.verifying" = "Проверка обновления…";
+"update.phase.extracting" = "Распаковка обновления…";
+"update.phase.installing" = "Подготовка установки…";
+"update.phase.restarting" = "Перезапуск LumaView2…";
+"update.error.generic" = "Не удалось установить обновление. Повторите позже или загрузите его со страницы выпусков.";
+"update.error.download" = "Не удалось загрузить обновление. Проверьте сеть и повторите попытку.";
+"update.error.digest" = "Загруженное обновление не прошло проверку целостности.";
+"update.error.invalidBundle" = "Пакет обновления недействителен или не соответствует этому приложению.";
+"update.error.unsafeLocation" = "Перед обновлением переместите LumaView2 в папку «Программы».";
+"update.error.notWritable" = "Папка с LumaView2 недоступна для записи, поэтому обновление нельзя установить.";
 
 "defaults.otherCopy" = "%@ (другая копия)";
 

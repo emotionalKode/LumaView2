@@ -178,6 +178,21 @@
 "update.checking" = "確認中…";
 
 "update.later" = "後で";
+"update.installNow" = "今すぐ更新";
+"update.directHint" = "LumaView2 は更新を自動でダウンロード、検証、インストールし、完了後に再起動します。";
+"update.installingTitle" = "LumaView2 を更新中";
+"update.failedTitle" = "更新をインストールできません";
+"update.phase.downloading" = "更新をダウンロード中…";
+"update.phase.verifying" = "更新を検証中…";
+"update.phase.extracting" = "更新を展開中…";
+"update.phase.installing" = "インストールを準備中…";
+"update.phase.restarting" = "LumaView2 を再起動中…";
+"update.error.generic" = "更新をインストールできませんでした。後でもう一度試すか、リリースページから手動でダウンロードしてください。";
+"update.error.download" = "更新をダウンロードできませんでした。ネットワークを確認して再試行してください。";
+"update.error.digest" = "ダウンロードした更新の整合性チェックに失敗しました。";
+"update.error.invalidBundle" = "更新パッケージが無効か、このアプリと一致しません。";
+"update.error.unsafeLocation" = "更新する前に LumaView2 をアプリケーションフォルダへ移動してください。";
+"update.error.notWritable" = "LumaView2 を含むフォルダに書き込めないため、更新をインストールできません。";
 
 "defaults.otherCopy" = "%@（別のコピー）";
 
