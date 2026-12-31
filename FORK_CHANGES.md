@@ -10,8 +10,9 @@
 - 开发分支：`feature/trackpad-navigation-anchored-zoom`
 - 上游基线：`9f97124`（v2.0.1 之后的上游 `main`）
 - 功能实现提交：`1651401` — `Add configurable trackpad gestures and image transitions`
-- 独立发布身份：**LumaView2 2.1.0**，Bundle ID
-  `com.emotionalkode.lumaview2`，Build `35`
+- 独立发布身份：**LumaView2 1.0.0**，Bundle ID
+  `com.emotionalkode.lumaview2`，Build `1`
+- 首个测试版标签：`v1.0.0-preview.1`
 - 许可：继续使用原版 MIT License，保留原作者版权声明
 
 本次二开专注于 **MacBook 触控板手势、画布与窗口体验、切图动画**。

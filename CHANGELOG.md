@@ -15,7 +15,7 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
-## LumaView2 2.1.0 Preview 1 — 2026-12-31
+## LumaView2 1.0.0 Preview 1 — 2026-12-31
 
 This is the first unsigned Apple Silicon developer preview of the fork. It is
 not notarized by Apple and is not an official LumaView release.
