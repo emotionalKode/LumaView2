@@ -11,7 +11,10 @@ permissions:
 jobs:
   preview:
     name: Build Apple Silicon preview app
-    runs-on: macos-15
+    # The arm64 standard-runner pool can sit queued for the full allocation
+    # window. Xcode's Intel runner can cross-compile the arm64 slice reliably;
+    # physical Apple Silicon validation is tracked separately in the QA guide.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - name: Check out source
@@ -27,7 +30,7 @@ jobs:
             -scheme LumaView \
             -configuration Release \
             -derivedDataPath "$derived_data" \
-            -destination 'platform=macOS,arch=arm64' \
+            -destination 'generic/platform=macOS' \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM= \
