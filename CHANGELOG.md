@@ -15,6 +15,32 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.1.10 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Add a 1–10 **Wheel sensitivity** setting for wheel-based image browsing.
+  Level 5 preserves the previous behavior; lower levels require more wheel
+  travel and wait longer between switches, while higher levels respond to
+  smaller, faster movements.
+- Add a **Zoom / hand buttons** choice. Keep the default of left zooms and
+  right grabs, or switch to right zooms and left grabs.
+- Holding and dragging the selected zoom button changes zoom around the
+  pressed point. The other button becomes a hand that pans enlarged images in
+  the pointer direction, shows a closed-hand cursor while dragging, respects
+  canvas bounds, and restores the normal cursor on release.
+- Keep left double-click Fit available in both button layouts. General
+  settings can scroll when localized mouse controls need more vertical space.
+
+### 简体中文
+
+- 新增 1–10 级 **滚轮灵敏度**：5 级保持原有手感；低等级需要更多滚动并延长切换间隔，高等级对更小、更快的滚动做出响应。
+- 新增 **放大与抓手按键** 选择：默认左键放大、右键抓手，也可切换为右键放大、左键抓手。
+- 按住所选的放大键上下拖动可围绕按下位置缩放；另一个按键会变成抓手，按住拖动时图片跟随鼠标平移，拖动期间显示闭合手型光标，受画布边界约束，松手后恢复普通光标。
+- 两种按键布局都保留左键双击适合窗口；本地化内容需要更多高度时，通用设置页可滚动。
+
 ## LumaView2 1.1.9 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
