@@ -4,6 +4,11 @@
 
 **A lightweight native image viewer for macOS.**
 
+> **Personal fork note:** This repository is a development fork of
+> `ixiehao/LumaView`. See [Fork changes](FORK_CHANGES.md) for the added
+> trackpad gestures, configurable canvas and unified window, boundary feedback,
+> and image transition behavior.
+
 Open an image or folder and browse with the arrow keys. Everyday controls stay
 close at hand.
 

@@ -4,6 +4,17 @@ All notable user-facing changes are recorded here. Version numbers follow
 `MAJOR.MINOR.PATCH`; a release tag must be `vX.Y.Z` and match the app's
 marketing version.
 
+## Fork changes — based on upstream `9f97124`
+
+This fork adds configurable trackpad gestures, pointer-anchored pinch zoom,
+canvas buffering, unified window sizing, transient first/last-image feedback,
+and a 150 ms crossfade transition. The complete inventory, defaults, storage
+keys, affected files, and verification status are recorded in
+[FORK_CHANGES.md](FORK_CHANGES.md).
+
+原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
+[FORK_CHANGES.md](FORK_CHANGES.md)。
+
 ## 2.0.1 — 2026-12-29
 
 ### English

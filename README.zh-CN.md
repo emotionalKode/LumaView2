@@ -4,6 +4,10 @@
 
 **一款轻巧、便捷的 Mac 原生看图软件。**
 
+> **个人二开说明：** 本仓库是 `ixiehao/LumaView` 的开发 Fork。相对原版新增的
+> 触控板手势、可配置画布、统一窗口、首尾边界反馈和图片切换动画详见
+> [相对原版的改动](FORK_CHANGES.md)。
+
 打开图片或文件夹，用方向键翻图，常用操作顺手就能找到。
 
 **下载 LumaView 2.0.1** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](README.ja.md) · [变更记录](CHANGELOG.md)
