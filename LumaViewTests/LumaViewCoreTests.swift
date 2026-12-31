@@ -3047,7 +3047,7 @@ final class LumaViewCoreTests: XCTestCase {
         ).update(newerThan: installed, expectedRepositoryPath: "emotionalKode/LumaView2"))
     }
 
-    func testDirectUpdateRequiresExpectedForkAssetAndDigest() throws {
+    func testDirectUpdateAcceptsForkAssetDigestOrChecksumSidecar() throws {
         let digest = String(repeating: "a", count: 64)
         let asset = GitHubReleaseAsset(
             name: "LumaView2-1.0.4-macOS-arm64-adhoc.zip",
@@ -3068,6 +3068,27 @@ final class LumaViewCoreTests: XCTestCase {
         ))
         XCTAssertTrue(update.canInstallDirectly)
         XCTAssertEqual(update.installAsset?.sha256Hex, digest)
+
+        let checksumAsset = GitHubReleaseAsset(
+            name: asset.name + ".sha256",
+            browserDownloadURL: try XCTUnwrap(URL(string:
+                "https://github.com/emotionalKode/LumaView2/releases/download/v1.0.4/\(asset.name).sha256")),
+            digest: nil
+        )
+        let sidecarUpdate = try XCTUnwrap(GitHubRelease(
+            tagName: release.tagName, htmlURL: release.htmlURL,
+            draft: false, prerelease: false,
+            assets: [
+                GitHubReleaseAsset(name: asset.name, browserDownloadURL: asset.browserDownloadURL, digest: nil),
+                checksumAsset
+            ]
+        ).update(
+            newerThan: try XCTUnwrap(ReleaseVersion(tag: "1.0.3")),
+            expectedRepositoryPath: "emotionalKode/LumaView2"
+        ))
+        XCTAssertTrue(sidecarUpdate.canInstallDirectly)
+        XCTAssertNil(sidecarUpdate.installAsset?.sha256Hex)
+        XCTAssertEqual(sidecarUpdate.checksumAsset, checksumAsset)
 
         let wrongDigest = GitHubReleaseAsset(name: asset.name, browserDownloadURL: asset.browserDownloadURL,
                                              digest: "sha256:not-a-digest")
@@ -3113,6 +3134,24 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertFalse(DirectUpdateInstaller.isValidInstallLocation(URL(fileURLWithPath:
             "/private/var/folders/x/AppTranslocation/123/d/LumaView2.app")))
         XCTAssertFalse(DirectUpdateInstaller.isValidInstallLocation(URL(fileURLWithPath: "/tmp/LumaView2.zip")))
+
+        let checksum = String(repeating: "b", count: 64)
+        let sidecar = Data("\(checksum.uppercased())  LumaView2-1.0.4-macOS-arm64-adhoc.zip\n".utf8)
+        XCTAssertEqual(
+            DirectUpdateInstaller.checksumHex(
+                from: sidecar,
+                expectedArchiveName: "LumaView2-1.0.4-macOS-arm64-adhoc.zip"
+            ),
+            checksum
+        )
+        XCTAssertNil(DirectUpdateInstaller.checksumHex(
+            from: sidecar,
+            expectedArchiveName: "LumaView2-1.0.5-macOS-arm64-adhoc.zip"
+        ))
+        XCTAssertNil(DirectUpdateInstaller.checksumHex(
+            from: Data("not-a-checksum".utf8),
+            expectedArchiveName: "LumaView2-1.0.4-macOS-arm64-adhoc.zip"
+        ))
     }
 
     @MainActor

@@ -201,7 +201,9 @@ struct LumaSettingsView: View {
                         }
                         Spacer(minLength: 12)
                         if !update.canInstallDirectly {
-                            Button(l.text("button.downloadAndQuit")) { updateChecker.openDownloadAndQuit() }
+                        Button(l.text("button.downloadAndQuit")) {
+                            updateChecker.resolveDeferredUpdateAndQuit()
+                        }
                                 .help(l.text("update.quitHint"))
                         }
                     }

@@ -30,7 +30,8 @@ enum DirectUpdateInstaller {
         session: URLSession = .shared,
         progress: @escaping @MainActor (DirectUpdatePhase) -> Void
     ) async throws {
-        guard let asset = update.installAsset, let expectedDigest = asset.sha256Hex else {
+        guard let asset = update.installAsset,
+              asset.sha256Hex != nil || update.checksumAsset != nil else {
             throw DirectUpdateError.unavailable
         }
         let fileManager = FileManager.default
@@ -56,6 +57,18 @@ enum DirectUpdateInstaller {
         let archiveData: Data
         do { archiveData = try Data(contentsOf: downloaded) }
         catch { throw DirectUpdateError.downloadFailed }
+        let expectedDigest: String
+        if let apiDigest = asset.sha256Hex {
+            expectedDigest = apiDigest
+        } else if let checksumAsset = update.checksumAsset {
+            expectedDigest = try await downloadChecksum(
+                from: checksumAsset,
+                expectedArchiveName: asset.name,
+                session: session
+            )
+        } else {
+            throw DirectUpdateError.unavailable
+        }
         let actualDigest = SHA256.hash(data: archiveData).map { String(format: "%02x", $0) }.joined()
         guard actualDigest == expectedDigest else { throw DirectUpdateError.digestMismatch }
 
@@ -150,6 +163,50 @@ enum DirectUpdateInstaller {
               let build, let newBuild = Int(build),
               let currentBuild, newBuild > currentBuild else { return false }
         return true
+    }
+
+    /// A checksum sidecar is trusted only after its own GitHub asset URL has
+    /// passed release selection and this bounded response/format check. This is
+    /// the fallback when GitHub does not expose an archive `digest` field.
+    static func checksumHex(from data: Data, expectedArchiveName: String) -> String? {
+        guard data.count > 0, data.count <= 4_096,
+              let text = String(data: data, encoding: .utf8) else { return nil }
+        let line = text.split(whereSeparator: \.isNewline).first.map(String.init)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let columns = line.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard let digest = columns.first, digest.count == 64,
+              digest.allSatisfy(\.isHexDigit) else { return nil }
+        if columns.count > 1 {
+            let listedName = columns[1].hasPrefix("*") ? String(columns[1].dropFirst()) : columns[1]
+            guard URL(fileURLWithPath: listedName).lastPathComponent == expectedArchiveName else {
+                return nil
+            }
+        }
+        return digest.lowercased()
+    }
+
+    private static func downloadChecksum(
+        from asset: GitHubReleaseAsset,
+        expectedArchiveName: String,
+        session: URLSession
+    ) async throws -> String {
+        let data: Data
+        do {
+            let (responseData, response) = try await session.data(from: asset.browserDownloadURL)
+            guard let response = response as? HTTPURLResponse,
+                  (200..<300).contains(response.statusCode) else {
+                throw DirectUpdateError.downloadFailed
+            }
+            data = responseData
+        } catch let error as DirectUpdateError {
+            throw error
+        } catch {
+            throw DirectUpdateError.downloadFailed
+        }
+        guard let checksum = checksumHex(from: data, expectedArchiveName: expectedArchiveName) else {
+            throw DirectUpdateError.digestMismatch
+        }
+        return checksum
     }
 
     private static func validateCandidate(_ appURL: URL, expectedVersion: String) throws {

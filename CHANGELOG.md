@@ -15,6 +15,24 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.1.1 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Make direct updates independent of GitHub’s optional asset `digest` field:
+  when it is absent, the updater downloads and validates the release’s bounded
+  `.sha256` sidecar before installing.
+- Retry a deferred version-only update once when the user continues, so a
+  release whose assets become available shortly after publication can install
+  without waiting for the normal check cache to expire.
+
+### 简体中文
+
+- 直接更新不再强依赖 GitHub API 可选的资产 `digest` 字段；字段缺失时，改为下载并严格校验同版本的 `.sha256` 附件后再安装。
+- 用户继续更新时，会重新解析一次曾因附件尚未就绪而降级的版本结果；附件随后可用时无需等待检查缓存过期即可直接安装。
+
 ## LumaView2 1.1.0 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

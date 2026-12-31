@@ -33,8 +33,27 @@ struct AvailableUpdate: Equatable, Sendable {
     let version: String
     let downloadURL: URL
     let installAsset: GitHubReleaseAsset?
+    let checksumAsset: GitHubReleaseAsset?
 
-    var canInstallDirectly: Bool { installAsset?.sha256Hex != nil }
+    init(
+        version: String,
+        downloadURL: URL,
+        installAsset: GitHubReleaseAsset?,
+        checksumAsset: GitHubReleaseAsset? = nil
+    ) {
+        self.version = version
+        self.downloadURL = downloadURL
+        self.installAsset = installAsset
+        self.checksumAsset = checksumAsset
+    }
+
+    /// GitHub's REST API digest is preferred when present. Releases can also
+    /// provide the conventional checksum sidecar, which keeps direct updates
+    /// available when an API response omits or has not populated `digest`.
+    var canInstallDirectly: Bool {
+        guard let installAsset else { return false }
+        return installAsset.sha256Hex != nil || checksumAsset != nil
+    }
 }
 
 struct GitHubReleaseAsset: Decodable, Equatable, Sendable {
@@ -86,27 +105,36 @@ struct GitHubRelease: Decodable {
     ) -> AvailableUpdate? {
         guard let releaseVersion = stableVersion(expectedRepositoryPath: expectedRepositoryPath),
               installedVersion < releaseVersion else { return nil }
+        let assets = installAssets(for: releaseVersion, repository: expectedRepositoryPath)
         return AvailableUpdate(version: tagName, downloadURL: htmlURL,
-                               installAsset: installAsset(for: releaseVersion, repository: expectedRepositoryPath))
+                               installAsset: assets?.archive,
+                               checksumAsset: assets?.checksum)
     }
 
-    private func installAsset(for version: ReleaseVersion, repository: String) -> GitHubReleaseAsset? {
+    private func installAssets(
+        for version: ReleaseVersion, repository: String
+    ) -> (archive: GitHubReleaseAsset, checksum: GitHubReleaseAsset?)? {
         let versionString = "\(version.major).\(version.minor).\(version.patch)"
         let tag = "v\(versionString)"
         let expectedName = "LumaView2-\(versionString)-macOS-arm64-adhoc.zip"
-        let expectedPath = "/\(repository)/releases/download/\(tag)/\(expectedName)"
-        return assets?.first { asset in
-            asset.name == expectedName
-                && asset.sha256Hex != nil
-                && asset.browserDownloadURL.scheme == "https"
-                && asset.browserDownloadURL.host == "github.com"
-                && asset.browserDownloadURL.port == nil
-                && asset.browserDownloadURL.user == nil
-                && asset.browserDownloadURL.password == nil
-                && asset.browserDownloadURL.path == expectedPath
-                && asset.browserDownloadURL.query == nil
-                && asset.browserDownloadURL.fragment == nil
+        let checksumName = "\(expectedName).sha256"
+        func matching(_ name: String) -> GitHubReleaseAsset? {
+            let expectedPath = "/\(repository)/releases/download/\(tag)/\(name)"
+            return assets?.first { asset in
+                asset.name == name
+                    && asset.browserDownloadURL.scheme == "https"
+                    && asset.browserDownloadURL.host == "github.com"
+                    && asset.browserDownloadURL.port == nil
+                    && asset.browserDownloadURL.user == nil
+                    && asset.browserDownloadURL.password == nil
+                    && asset.browserDownloadURL.path == expectedPath
+                    && asset.browserDownloadURL.query == nil
+                    && asset.browserDownloadURL.fragment == nil
+            }
         }
+        guard let archive = matching(expectedName),
+              archive.sha256Hex != nil || matching(checksumName) != nil else { return nil }
+        return (archive, matching(checksumName))
     }
 }
 
@@ -295,6 +323,34 @@ final class UpdateChecker: ObservableObject {
         return true
     }
 
+    /// A release can be visible through the version-only fallback just before
+    /// GitHub finishes exposing its assets. Resolve that stale state once more
+    /// before sending the user to the browser: if the package is now available,
+    /// continue with the normal verified in-place installer.
+    func resolveDeferredUpdateAndQuit() {
+        guard !isChecking else { return }
+        let deferredUpdate = availableUpdate
+        Task { [weak self] in
+            guard let self else { return }
+            await checkForUpdate(force: true)
+            guard let update = availableUpdate else {
+                if let deferredUpdate, openURL(deferredUpdate.downloadURL) {
+                    quitApplication()
+                } else {
+                    notice = .downloadUnavailable
+                    noticeHandler?(.downloadUnavailable)
+                }
+                return
+            }
+            if update.canInstallDirectly {
+                dismissBanner()
+                installAvailableUpdate()
+            } else {
+                _ = openDownloadAndQuit()
+            }
+        }
+    }
+
     private static var installedVersion: ReleaseVersion {
         let rawVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         return ReleaseVersion(tag: rawVersion ?? "0.0.0") ?? ReleaseVersion(tag: "0.0.0")!
@@ -415,7 +471,7 @@ final class UpdateNoticePresenter {
             case .alertSecondButtonReturn:
                 checker.dismissBanner()
             case .alertThirdButtonReturn:
-                checker.openDownloadAndQuit()
+                checker.resolveDeferredUpdateAndQuit()
             default:
                 break
             }
