@@ -1,8 +1,8 @@
-name: LumaView2 preview build
+name: LumaView2 release build
 
 on:
   push:
-    branches: [feature/trackpad-navigation-anchored-zoom]
+    branches: [main, feature/trackpad-navigation-anchored-zoom]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   preview:
-    name: Build Apple Silicon preview app
+    name: Build Apple Silicon app
     # The arm64 standard-runner pool can sit queued for the full allocation
     # window. Xcode's Intel runner can cross-compile the arm64 slice reliably;
     # physical Apple Silicon validation is tracked separately in the QA guide.
@@ -20,7 +20,8 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v7
 
-      - name: Build ad-hoc development app
+      - id: build
+        name: Build ad-hoc signed arm64 app
         shell: bash
         run: |
           set -euo pipefail
@@ -40,13 +41,17 @@ jobs:
           mv "$app" "$derived_data/Build/Products/Release/LumaView2.app"
           app="$derived_data/Build/Products/Release/LumaView2.app"
           codesign --verify --deep --strict "$app"
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
+          archive="LumaView2-${version}-macOS-arm64-adhoc.zip"
           ditto -c -k --sequesterRsrc --keepParent \
-            "$app" "$RUNNER_TEMP/LumaView2-arm64-preview.zip"
+            "$app" "$RUNNER_TEMP/$archive"
+          printf '%s\n' "version=$version" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "archive=$archive" >> "$GITHUB_OUTPUT"
 
-      - name: Upload preview app
+      - name: Upload release app
         uses: actions/upload-artifact@v4
         with:
-          name: LumaView2-arm64-preview
-          path: ${{ runner.temp }}/LumaView2-arm64-preview.zip
+          name: LumaView2-${{ steps.build.outputs.version }}-macOS-arm64-adhoc
+          path: ${{ runner.temp }}/${{ steps.build.outputs.archive }}
           if-no-files-found: error
           retention-days: 7

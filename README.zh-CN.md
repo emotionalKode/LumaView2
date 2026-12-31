@@ -8,13 +8,13 @@
 > 触控板手势、可配置画布、统一窗口、首尾边界反馈和图片切换动画详见
 > [相对原版的改动](FORK_CHANGES.md)。二开版本以 **LumaView2** 独立发布，Bundle ID
 > 为 `com.emotionalkode.lumaview2`。下方下载链接和网站属于**原版 2.0.1**，
-> 不是本 Fork 的未公证预览构建。
+> 不是本 Fork 的未公证发行构建。
 
-## LumaView2 1.0.0 Preview 1
+## LumaView2 1.0.1
 
-[Apple Silicon arm64 预览 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.0-preview.1/LumaView2-arm64-preview.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.0-preview.1/LumaView2-arm64-preview.zip.sha256) · [发布说明](https://github.com/emotionalKode/LumaView2/releases/tag/v1.0.0-preview.1)
+[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.1/LumaView2-1.0.1-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.1/LumaView2-1.0.1-macOS-arm64-adhoc.zip.sha256) · [发布说明](https://github.com/emotionalKode/LumaView2/releases/tag/v1.0.1)
 
-仅 Apple Silicon · ad-hoc 签名 · 未经 Apple 公证 · 早期开发预览版。
+仅 Apple Silicon · ad-hoc 签名 · 未经 Apple 公证。
 
 打开图片或文件夹，用方向键翻图，常用操作顺手就能找到。
 

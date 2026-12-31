@@ -2560,9 +2560,9 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertNil(LumaAboutVersion(version: nil, build: nil).copyText)
         XCTAssertEqual(LumaViewProjectLinks.developer.absoluteString, "https://github.com/emotionalKode")
         let current = LumaAboutVersion(bundle: .main)
-        XCTAssertEqual(current.number, "1.0.0")
-        XCTAssertEqual(current.build, "1")
-        XCTAssertEqual(L10n(language: .chinese).text("about.versionBuild", "1.0.0", "1"), "版本 1.0.0（1）")
+        XCTAssertEqual(current.number, "1.0.1")
+        XCTAssertEqual(current.build, "2")
+        XCTAssertEqual(L10n(language: .chinese).text("about.versionBuild", "1.0.1", "2"), "版本 1.0.1（2）")
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.lumaView.licenseText()).contains("Copyright (c) 2026 Xie Hao"))
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.tablerIcons.licenseText()).contains("Paweł Kuna"))
     }

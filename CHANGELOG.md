@@ -15,11 +15,11 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
-## LumaView2 1.0.0 Preview 1 — 2026-12-31
+## LumaView2 1.0.1 — 2026-12-31
 
-This is the first unsigned Apple Silicon developer preview of the fork. It is
-not notarized by Apple and is not an official LumaView release.
-[Download the Apple Silicon ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.0-preview.1/LumaView2-arm64-preview.zip).
+This is an unsigned Apple Silicon release of the fork. It is ad-hoc signed,
+not notarized by Apple, and not an official LumaView release.
+[Download the Apple Silicon ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.0.1/LumaView2-1.0.1-macOS-arm64-adhoc.zip).
 
 - Add pointer-anchored pinch zoom, zoomed two-finger panning, configurable pan
   direction and configurable horizontal/vertical swipe navigation.
@@ -33,7 +33,7 @@ not notarized by Apple and is not an official LumaView release.
 - Quit after the final open window closes so no background-only Dock icon remains.
 - Publish under the independent `LumaView2` identity and Fork update links.
 
-这是本 Fork 的首个未公证 Apple Silicon 开发预览版，不是官方 LumaView 正式版本。
+这是本 Fork 的未公证 Apple Silicon 发行版，采用 ad-hoc 签名，不是官方 LumaView 正式版本。
 新增鼠标锚定捏合缩放、放大后双指平移、可配置切图方向与轴向、20% 可配置画布
 缓冲、统一可调窗口、居中首尾提示以及 150ms 淡入淡出切换动画。设置中新增“关于”
 分页，用产品口吻说明项目来龙去脉、独立衍生的非官方边界、作者与 AI 协助披露，
