@@ -12,9 +12,9 @@
 > below belong to the **original upstream 2.0.1 release**, not to this fork's
 > unsigned preview builds.
 
-## LumaView2 1.1.1
+## LumaView2 1.1.2
 
-[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.1/LumaView2-1.1.1-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.1/LumaView2-1.1.1-macOS-arm64-adhoc.zip.sha256) · [Release notes](https://github.com/emotionalKode/LumaView2/releases/tag/v1.1.1)
+[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.2/LumaView2-1.1.2-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.2/LumaView2-1.1.2-macOS-arm64-adhoc.zip.sha256) · [Release notes](https://github.com/emotionalKode/LumaView2/releases/tag/v1.1.2)
 
 Apple Silicon only · ad-hoc signed · not notarized by Apple.
 

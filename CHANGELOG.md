@@ -15,6 +15,23 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.1.2 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Force update checks to bypass cached GitHub release responses. A manual
+  recheck now observes assets and digest metadata that appeared after the
+  previous check instead of keeping a version-only fallback for up to the
+  HTTP cache lifetime.
+- Apply the same no-cache policy to the official release-page fallback.
+
+### 简体中文
+
+- 更新检查强制绕过缓存的 GitHub Release 响应；手动重新检查会立即看到上次检查之后才上传的附件与摘要，不再在 HTTP 缓存期内保留“仅发现版本”的降级结果。
+- 官方发布页的回退检查同样使用无缓存策略。
+
 ## LumaView2 1.1.1 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

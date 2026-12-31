@@ -250,8 +250,14 @@ final class UpdateChecker: ObservableObject {
             }
         }
 
-        var request = URLRequest(url: releaseURL)
-        request.timeoutInterval = 10
+        // Update checks must never reuse an earlier release response while
+        // GitHub is still attaching assets or populating their digests.
+        var request = URLRequest(
+            url: releaseURL,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: 10
+        )
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         request.setValue("LumaView2 update checker", forHTTPHeaderField: "User-Agent")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
 
@@ -273,9 +279,13 @@ final class UpdateChecker: ObservableObject {
         // an unavailable or unexpected page is never reported as up to date.
         guard releaseURL == LumaViewProjectLinks.latestReleaseAPI,
               expectedRepositoryPath == LumaViewProjectLinks.repositorySlug else { return }
-        var fallback = URLRequest(url: LumaViewProjectLinks.latestReleasePage)
+        var fallback = URLRequest(
+            url: LumaViewProjectLinks.latestReleasePage,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: 10
+        )
         fallback.httpMethod = "HEAD"
-        fallback.timeoutInterval = 10
+        fallback.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         fallback.setValue("LumaView2 update checker", forHTTPHeaderField: "User-Agent")
         do {
             let (_, response) = try await session.data(for: fallback)

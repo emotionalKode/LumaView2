@@ -10,9 +10,9 @@
 > 为 `com.emotionalkode.lumaview2`。下方下载链接和网站属于**原版 2.0.1**，
 > 不是本 Fork 的未公证发行构建。
 
-## LumaView2 1.1.1
+## LumaView2 1.1.2
 
-[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.1/LumaView2-1.1.1-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.1/LumaView2-1.1.1-macOS-arm64-adhoc.zip.sha256) · [发布说明](https://github.com/emotionalKode/LumaView2/releases/tag/v1.1.1)
+[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.2/LumaView2-1.1.2-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.2/LumaView2-1.1.2-macOS-arm64-adhoc.zip.sha256) · [发布说明](https://github.com/emotionalKode/LumaView2/releases/tag/v1.1.2)
 
 仅 Apple Silicon · ad-hoc 签名 · 未经 Apple 公证。
 
