@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What changes for a person using LumaView? Keep this short. -->
+<!-- What changes for a person using LumaView2? Keep this short. -->
 
 ## Verification
 

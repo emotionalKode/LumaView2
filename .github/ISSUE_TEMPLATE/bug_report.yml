@@ -6,15 +6,15 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for helping improve LumaView. Please remove private image content and file paths before posting.
-        感谢帮助改进 LumaView。发布前请移除私人图片内容与本地文件路径。
-        LumaView の改善にご協力ありがとうございます。投稿前に個人画像の内容とローカルファイルパスを削除してください。
+        Thank you for helping improve LumaView2. Please remove private image content and file paths before posting.
+        感谢帮助改进 LumaView2。发布前请移除私人图片内容与本地文件路径。
+        LumaView2 の改善にご協力ありがとうございます。投稿前に個人画像の内容とローカルファイルパスを削除してください。
   - type: input
     id: version
     attributes:
-      label: LumaView version / LumaView 版本 / LumaView のバージョン
-      description: Find it in LumaView → About LumaView. 可在“关于 LumaView”中查看。LumaView →「LumaViewについて」で確認できます。
-      placeholder: "1.2.6 (9)"
+      label: LumaView2 version / LumaView2 版本 / LumaView2 のバージョン
+      description: Find it in LumaView2 → About LumaView2. 可在“关于 LumaView2”中查看。LumaView2 →「LumaView2について」で確認できます。
+      placeholder: "1.1.5 (10)"
     validations:
       required: true
   - type: input

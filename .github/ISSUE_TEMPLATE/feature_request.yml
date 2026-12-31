@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        LumaView deliberately keeps the viewing path small. Tell us about the real viewing task this would improve.
-        LumaView 有意保持看图主路径简洁。请说明该建议会改善的真实看图场景。
-        LumaView は閲覧の流れを小さく保つことを意図しています。この提案で改善される実際の閲覧作業を教えてください。
+        LumaView2 deliberately keeps the viewing path small. Tell us about the real viewing task this would improve.
+        LumaView2 有意保持看图主路径简洁。请说明该建议会改善的真实看图场景。
+        LumaView2 は閲覧の流れを小さく保つことを意図しています。この提案で改善される実際の閲覧作業を教えてください。
   - type: textarea
     id: problem
     attributes:
