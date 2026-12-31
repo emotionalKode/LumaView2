@@ -2567,6 +2567,12 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.tablerIcons.licenseText()).contains("Paweł Kuna"))
     }
 
+    @MainActor
+    func testClosingTheLastWindowRequestsApplicationTermination() {
+        let delegate = LumaViewAppDelegate()
+        XCTAssertTrue(delegate.applicationShouldTerminateAfterLastWindowClosed(NSApplication.shared))
+    }
+
     func testSettingsAboutCopyAndSourceLinksAreStableAcrossLanguages() throws {
         XCTAssertEqual(LumaViewProjectLinks.repository.absoluteString,
                        "https://github.com/emotionalKode/LumaView2")

@@ -154,25 +154,15 @@ final class LumaViewLaunchTests: XCTestCase {
     }
 
     @MainActor
-    func testOpenShortcutWorksAfterTheLastDocumentWindowCloses() throws {
+    func testClosingTheLastWindowQuitsApplicationAndRelaunchShowsWelcome() throws {
         let app = launchApp()
         XCTAssertTrue(app.buttons["Open file or folder"].waitForExistence(timeout: 5))
         app.typeKey("w", modifierFlags: .command)
-        app.typeKey("o", modifierFlags: .command)
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 5),
+                      "Closing the final window must also remove the Dock icon")
 
-        // Limit the query to the native panel, excluding the similarly named
-        // Touch Bar item that can survive a change of key window.
-        let dialog = app.dialogs.containing(.button, identifier: "CancelButton").firstMatch
-        let panelWindow = app.windows.containing(.button, identifier: "CancelButton").firstMatch
-        let presented = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            dialog.exists || panelWindow.exists
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [presented], timeout: 5), .completed,
-                       "File → Open must remain available without a document window")
-        let panel = dialog.exists ? dialog : panelWindow
-        panel.buttons["CancelButton"].click()
-        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: panel)
-        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed)
+        app.launch()
+        XCTAssertTrue(app.buttons["Open file or folder"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -194,7 +184,6 @@ final class LumaViewLaunchTests: XCTestCase {
         app.typeKey("w", modifierFlags: .command)
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: document)
         XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 5), .completed)
-        app.typeKey("q", modifierFlags: .command)
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
     }
 

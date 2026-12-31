@@ -407,6 +407,14 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] _ in self?.userDefaultsDidChange() }
     }
 
+    /// Closing the final window ends the application instead of leaving a
+    /// background-only Dock tile. AppKit invokes this only after the last
+    /// remaining window closes, so other documents and panels keep the app
+    /// running while they are still open.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+
     private func startMonitoringMemoryPressure() {
         let source = DispatchSource.makeMemoryPressureSource(
             eventMask: [.normal, .warning, .critical], queue: .main
