@@ -85,7 +85,7 @@ struct GitHubRelease: Decodable {
     enum CodingKeys: String, CodingKey {
         case tagName = "tag_name"
         case htmlURL = "html_url"
-        case draft, prerelease
+        case draft, prerelease, assets
     }
 
     func stableVersion(expectedRepositoryPath: String) -> ReleaseVersion? {

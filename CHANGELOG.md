@@ -15,6 +15,24 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.1.3 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Fix GitHub Release decoding so the `assets` array is retained and inspected
+  for direct-update eligibility. This is the root cause that kept 1.0.3 and
+  earlier 1.1.x builds on the browser-download fallback even when GitHub
+  returned a valid ZIP and digest.
+- Keep the no-cache request, checksum-sidecar fallback and deferred-update
+  retry introduced in 1.1.1–1.1.2.
+
+### 简体中文
+
+- 修复 GitHub Release 解码遗漏 `assets` 字段的问题，使更新器真正读取 ZIP、校验文件和摘要并进入直接更新。这是 1.0.3 及此前 1.1.x 即使收到有效资产也总退回浏览器下载的根因。
+- 保留 1.1.1–1.1.2 的无缓存请求、`.sha256` 附件回退和降级结果重试。
+
 ## LumaView2 1.1.2 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

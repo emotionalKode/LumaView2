@@ -3047,6 +3047,32 @@ final class LumaViewCoreTests: XCTestCase {
         ).update(newerThan: installed, expectedRepositoryPath: "emotionalKode/LumaView2"))
     }
 
+    func testDecodedReleasePreservesGitHubAssets() throws {
+        let checksum = String(repeating: "c", count: 64)
+        let json = """
+        {
+          "tag_name": "v1.1.3",
+          "html_url": "https://github.com/emotionalKode/LumaView2/releases/tag/v1.1.3",
+          "draft": false,
+          "prerelease": false,
+          "assets": [{
+            "name": "LumaView2-1.1.3-macOS-arm64-adhoc.zip",
+            "browser_download_url": "https://github.com/emotionalKode/LumaView2/releases/download/v1.1.3/LumaView2-1.1.3-macOS-arm64-adhoc.zip",
+            "digest": "sha256:\(checksum)"
+          }]
+        }
+        """
+        let release = try JSONDecoder().decode(GitHubRelease.self, from: Data(json.utf8))
+        let update = try XCTUnwrap(release.update(
+            newerThan: XCTUnwrap(ReleaseVersion(tag: "1.0.3")),
+            expectedRepositoryPath: "emotionalKode/LumaView2"
+        ))
+        XCTAssertEqual(update.installAsset?.name, "LumaView2-1.1.3-macOS-arm64-adhoc.zip")
+        XCTAssertEqual(update.installAsset?.sha256Hex, checksum)
+        XCTAssertTrue(update.canInstallDirectly,
+                      "Decoding must not discard the assets array before direct-update selection")
+    }
+
     func testDirectUpdateAcceptsForkAssetDigestOrChecksumSidecar() throws {
         let digest = String(repeating: "a", count: 64)
         let asset = GitHubReleaseAsset(
