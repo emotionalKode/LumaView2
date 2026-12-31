@@ -70,14 +70,16 @@ enum ViewerGeometry {
         imageSize: CGSize,
         viewportSize: CGSize,
         rotation: QuarterTurn,
-        zoom: CGFloat
+        zoom: CGFloat,
+        canvasScale: CGFloat = 1
     ) -> CanvasLayout? {
         guard let displayedSourceSize = displayedSize(for: imageSize, rotation: rotation),
               let viewport = validatedSize(viewportSize) else { return nil }
 
+        let canvasFactor = canvasScale.isFinite && canvasScale >= 1 ? canvasScale : 1
         let fitScale = min(
-            viewport.width / displayedSourceSize.width,
-            viewport.height / displayedSourceSize.height
+            viewport.width / (displayedSourceSize.width * canvasFactor),
+            viewport.height / (displayedSourceSize.height * canvasFactor)
         )
         guard fitScale.isFinite, fitScale > 0 else { return nil }
 
@@ -93,8 +95,8 @@ enum ViewerGeometry {
             unrotatedImageSize: unrotatedImageSize,
             displayedImageSize: displayedImageSize,
             canvasSize: CGSize(
-                width: max(viewport.width, displayedImageSize.width),
-                height: max(viewport.height, displayedImageSize.height)
+                width: max(viewport.width, displayedImageSize.width * canvasFactor),
+                height: max(viewport.height, displayedImageSize.height * canvasFactor)
             )
         )
     }
@@ -433,6 +435,8 @@ enum ImageBrowserStatus: String, CaseIterable, Sendable {
     case preparingPrint = "status.preparingPrint"
     case printPreparationFailed = "error.printPreparation"
     case previewUnavailable = "canvas.noPreview"
+    case firstImage = "status.firstImage"
+    case lastImage = "status.lastImage"
 }
 
 /// Window-local reading positions, not rendered pages. Only nonzero positions
@@ -513,6 +517,7 @@ final class ImageBrowserStore: ObservableObject {
     /// followed by an explicit post-assignment change notification.
     @Published private(set) var canvasPresentationRevision: UInt64 = 0
     @Published var status: ImageBrowserStatus?
+    @Published private(set) var navigationBoundaryNotice: ImageBrowserStatus?
     @Published private(set) var folderScanErrorMessage: String?
     @Published private(set) var imageLoadFailed = false
     @Published private(set) var previewFailure: ImagePreviewFailure?
@@ -549,11 +554,14 @@ final class ImageBrowserStore: ObservableObject {
     private var trashObserver: AnyCancellable?
     private var removedDuringScan: Set<URL> = []
     private let trashCooldown: TrashCooldown
+    private let navigationNoticeDuration: TimeInterval
+    private var navigationBoundaryNoticeTask: Task<Void, Never>?
     private var displayedTrashSelection: TrashSelection?
     private var trashOperationValidity: FileOperationValidity?
 
-    init(trashCooldown: TrashCooldown? = nil) {
+    init(trashCooldown: TrashCooldown? = nil, navigationNoticeDuration: TimeInterval = 1.35) {
         self.trashCooldown = trashCooldown ?? .shared
+        self.navigationNoticeDuration = navigationNoticeDuration
         // All stores and trash operations run on the main actor. Notify other
         // windows too, so none keeps browsing a file that this app just removed.
         trashObserver = NotificationCenter.default.publisher(for: Self.fileTrashed).sink { [weak self] note in
@@ -573,6 +581,7 @@ final class ImageBrowserStore: ObservableObject {
         displayPrefetchTask?.cancel()
         navigationPrefetchOperations.forEach { $0.cancel() }
         printPreparationOperation?.cancel()
+        navigationBoundaryNoticeTask?.cancel()
     }
 
     var selectedFile: ImageFile? {
@@ -723,6 +732,7 @@ final class ImageBrowserStore: ObservableObject {
 
     private func openCanonicalFolder(_ canonicalURL: URL, selecting preferredURL: URL?) {
         navigationIntent = nil
+        clearNavigationBoundaryNotice()
         renderBucket = nil
         folderURL = canonicalURL
         isScanning = true
@@ -926,6 +936,7 @@ final class ImageBrowserStore: ObservableObject {
 
     private func loadSelectedPage(preserveViewport: Bool = false, sequential: Bool) {
         guard let url = selectedURL else { return }
+        clearNavigationBoundaryNotice()
         trashOperationValidity?.invalidate()
         // A print decode belongs to the selected document. Switching images must not
         // later present a print panel for the image the user has already left.
@@ -1060,6 +1071,7 @@ final class ImageBrowserStore: ObservableObject {
         printPreparationOperation?.cancel()
         printPreparationOperation = nil
         isPreparingPrint = false
+        clearNavigationBoundaryNotice()
         if status == .preparingPrint { status = nil }
     }
 
@@ -1319,18 +1331,52 @@ final class ImageBrowserStore: ObservableObject {
                 pendingNavigationRuns.removeFirst()
             }
             pendingNavigationRuns.append(offset)
+        } else if !files.isEmpty, selectedIndex != nil {
+            showNavigationBoundaryNotice(offset < 0 ? .firstImage : .lastImage)
         }
     }
 
     private func applyPendingNavigation(from selectedIndex: Int) {
         guard !pendingNavigationRuns.isEmpty else { return }
         let lastIndex = files.index(before: files.endIndex)
+        let requestedOffset = pendingNavigationRuns.reduce(0, +)
         let destination = pendingNavigationRuns.reduce(selectedIndex) { index, offset in
             min(max(index + offset, files.startIndex), lastIndex)
         }
         pendingNavigationRuns.removeAll()
-        guard destination != selectedIndex else { return }
+        guard destination != selectedIndex else {
+            if requestedOffset < 0 {
+                showNavigationBoundaryNotice(.firstImage)
+            } else if requestedOffset > 0 {
+                showNavigationBoundaryNotice(.lastImage)
+            }
+            return
+        }
         select(index: destination, sequential: true)
+    }
+
+    private func showNavigationBoundaryNotice(_ notice: ImageBrowserStatus) {
+        navigationBoundaryNoticeTask?.cancel()
+        navigationBoundaryNotice = notice
+        let duration = max(0.01, navigationNoticeDuration)
+        navigationBoundaryNoticeTask = Task { [weak self] in
+            do {
+                try await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            self?.navigationBoundaryNoticeTask = nil
+            self?.navigationBoundaryNotice = nil
+        }
+    }
+
+    private func clearNavigationBoundaryNotice() {
+        navigationBoundaryNoticeTask?.cancel()
+        navigationBoundaryNoticeTask = nil
+        if navigationBoundaryNotice != nil {
+            navigationBoundaryNotice = nil
+        }
     }
 
     /// Prepares a print-quality, but bounded, representation off the main actor.

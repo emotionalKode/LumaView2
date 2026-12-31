@@ -1,0 +1,47 @@
+name: Trackpad preview build
+
+on:
+  push:
+    branches: [feature/trackpad-navigation-anchored-zoom]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Build Apple Silicon preview
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Build ad-hoc development app
+        shell: zsh
+        run: |
+          set -euo pipefail
+          derived_data="$RUNNER_TEMP/lumaview-trackpad-derived"
+          xcodebuild \
+            -project LumaView.xcodeproj \
+            -scheme LumaView \
+            -configuration Release \
+            -derivedDataPath "$derived_data" \
+            -destination 'platform=macOS,arch=arm64' \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM= \
+            PRODUCT_BUNDLE_IDENTIFIER=com.lumaview.trackpad-preview \
+            build
+          app="$derived_data/Build/Products/Release/LumaView.app"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$app" "$RUNNER_TEMP/LumaView-Trackpad-Preview-arm64.zip"
+
+      - name: Upload preview app
+        uses: actions/upload-artifact@v4
+        with:
+          name: LumaView-Trackpad-Preview-arm64
+          path: ${{ runner.temp }}/LumaView-Trackpad-Preview-arm64.zip
+          if-no-files-found: error
+          retention-days: 7

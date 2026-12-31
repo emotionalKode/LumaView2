@@ -8,6 +8,16 @@ struct LumaSettingsView: View {
     @StateObject private var defaults = DefaultApplicationsModel()
     @AppStorage("luma.language") private var languageRaw = AppLanguage.automatic.rawValue
     @AppStorage("luma.appearance") private var appearanceRaw = AppAppearance.system.rawValue
+    @AppStorage(CanvasPreferenceKey.panDirection) private var panDirectionRaw = CanvasPanDirection.followFingers.rawValue
+    @AppStorage(CanvasPreferenceKey.navigationAxis) private var navigationAxisRaw = TrackpadNavigationAxis.vertical.rawValue
+    @AppStorage(CanvasPreferenceKey.imageTransitionStyle)
+    private var imageTransitionStyleRaw = ImageTransitionStyle.crossfade.rawValue
+    @AppStorage(CanvasPreferenceKey.canvasPaddingPercent)
+    private var canvasPaddingPercent = ImageViewportGeometry.defaultCanvasPaddingPercent
+    @AppStorage(CanvasPreferenceKey.windowContentWidth)
+    private var windowContentWidth = CanvasPreferenceKey.defaultWindowContentWidth
+    @AppStorage(CanvasPreferenceKey.windowContentHeight)
+    private var windowContentHeight = CanvasPreferenceKey.defaultWindowContentHeight
     @State private var tab = 0
 
     init(updateChecker: UpdateChecker, defaultApplications: DefaultApplicationsModel? = nil, initialTab: Int = 0) {
@@ -29,6 +39,24 @@ struct LumaSettingsView: View {
         }
         return max(260, width)
     }
+    private var windowSizeSliderValue: Binding<Double> {
+        Binding(
+            get: {
+                Double(min(max(windowContentWidth, CanvasPreferenceKey.minimumWindowContentWidth), 1_600))
+            },
+            set: { proposedWidth in
+                let oldWidth = max(Double(windowContentWidth), 1)
+                let aspectRatio = Double(windowContentHeight) / oldWidth
+                let width = min(max(Int(proposedWidth.rounded()), 560), 1_600)
+                let proportionalHeight = Int((Double(width) * aspectRatio).rounded())
+                let height = min(max(proportionalHeight,
+                                     CanvasPreferenceKey.minimumWindowContentHeight),
+                                 CanvasPreferenceKey.maximumWindowContentDimension)
+                windowContentWidth = width
+                windowContentHeight = height
+            }
+        )
+    }
 
     var body: some View {
         VStack(spacing: 24) {
@@ -48,7 +76,7 @@ struct LumaSettingsView: View {
             }
         }
         .padding(24)
-        .frame(width: 560, height: tab == 0 ? (updateChecker.hasUpdate ? 320 : 280) : 510)
+        .frame(width: 560, height: tab == 0 ? (updateChecker.hasUpdate ? 580 : 540) : 510)
         .background(Color(nsColor: .windowBackgroundColor))
         .preferredColorScheme(appearance.colorScheme)
         .environment(\.locale, language.locale)
@@ -57,7 +85,7 @@ struct LumaSettingsView: View {
     }
 
     private var generalSettings: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(spacing: 14) {
                 row("app.appearance") {
                     Picker(l.text("app.appearance"), selection: $appearanceRaw) {
@@ -76,6 +104,69 @@ struct LumaSettingsView: View {
                     }
                     .labelsHidden().pickerStyle(.menu)
                     .accessibilityIdentifier("settings.language")
+                }
+            }
+
+            Divider()
+
+            VStack(spacing: 10) {
+                row("settings.panDirection") {
+                    Picker(l.text("settings.panDirection"), selection: $panDirectionRaw) {
+                        Text(l.text("pan.followFingers")).tag(CanvasPanDirection.followFingers.rawValue)
+                        Text(l.text("pan.reverse")).tag(CanvasPanDirection.reverse.rawValue)
+                    }
+                    .labelsHidden().pickerStyle(.menu)
+                    .accessibilityIdentifier("settings.panDirection")
+                }
+                row("settings.navigationGesture") {
+                    Picker(l.text("settings.navigationGesture"), selection: $navigationAxisRaw) {
+                        Text(l.text("navigation.vertical")).tag(TrackpadNavigationAxis.vertical.rawValue)
+                        Text(l.text("navigation.horizontal")).tag(TrackpadNavigationAxis.horizontal.rawValue)
+                    }
+                    .labelsHidden().pickerStyle(.menu)
+                    .accessibilityIdentifier("settings.navigationGesture")
+                }
+                row("settings.imageTransition") {
+                    Picker(l.text("settings.imageTransition"), selection: $imageTransitionStyleRaw) {
+                        Text(l.text("transition.crossfade")).tag(ImageTransitionStyle.crossfade.rawValue)
+                        Text(l.text("transition.none")).tag(ImageTransitionStyle.none.rawValue)
+                    }
+                    .labelsHidden().pickerStyle(.menu)
+                    .accessibilityIdentifier("settings.imageTransition")
+                }
+                row("settings.canvasPadding") {
+                    HStack(spacing: 8) {
+                        Slider(value: $canvasPaddingPercent, in: 0...100, step: 1)
+                            .accessibilityIdentifier("settings.canvasPadding")
+                            .help(l.text("settings.canvasPaddingHelp", Int(canvasPaddingPercent.rounded())))
+                        Text("\(Int(canvasPaddingPercent.rounded()))%")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .frame(width: 40, alignment: .trailing)
+                    }
+                }
+                row("settings.windowSize") {
+                    VStack(alignment: .trailing, spacing: 5) {
+                        Slider(value: windowSizeSliderValue, in: 560...1_600, step: 20)
+                            .accessibilityLabel(l.text("settings.windowSize"))
+                            .accessibilityIdentifier("settings.windowSizeSlider")
+                            .help(l.text("settings.windowSizeHelp"))
+                        HStack(spacing: 6) {
+                            TextField("", value: $windowContentWidth, format: .number)
+                                .textFieldStyle(.roundedBorder)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 64)
+                                .accessibilityIdentifier("settings.windowWidth")
+                            Text("×").foregroundStyle(.secondary)
+                            TextField("", value: $windowContentHeight, format: .number)
+                                .textFieldStyle(.roundedBorder)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 64)
+                                .accessibilityIdentifier("settings.windowHeight")
+                            Text(l.text("settings.windowSizeUnit"))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
             }
 

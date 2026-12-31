@@ -95,6 +95,12 @@ struct ImageCanvasView: View {
     var showPDFPagePicker: (L10n) -> Void = { _ in }
     var fitPresentedSelection: ((ImageRenderRequest) -> Void)?
     @Environment(\.displayScale) private var displayScale
+    @AppStorage(CanvasPreferenceKey.panDirection) private var panDirectionRaw = CanvasPanDirection.followFingers.rawValue
+    @AppStorage(CanvasPreferenceKey.navigationAxis) private var navigationAxisRaw = TrackpadNavigationAxis.vertical.rawValue
+    @AppStorage(CanvasPreferenceKey.imageTransitionStyle)
+    private var imageTransitionStyleRaw = ImageTransitionStyle.crossfade.rawValue
+    @AppStorage(CanvasPreferenceKey.canvasPaddingPercent)
+    private var canvasPaddingPercent = ImageViewportGeometry.defaultCanvasPaddingPercent
     @State private var presentedFrame: PresentedCanvasFrame?
     @State private var pendingFrame: PendingCanvasFrame?
     @State private var animatedImage: NSImage?
@@ -122,10 +128,20 @@ struct ImageCanvasView: View {
             || NSWorkspace.shared.isVoiceOverEnabled || browser.isScanning
             || browser.displayStatusMessage(l) != nil
     }
-    @GestureState private var gestureScale: CGFloat = 1
-
     private var currentViewport: CanvasViewport {
         CanvasViewport(zoom: browser.zoom, rotation: browser.quarterTurn, revision: browser.canvasPresentationRevision)
+    }
+    private var panDirection: CanvasPanDirection {
+        CanvasPanDirection(rawValue: panDirectionRaw) ?? .followFingers
+    }
+    private var navigationAxis: TrackpadNavigationAxis {
+        TrackpadNavigationAxis(rawValue: navigationAxisRaw) ?? .vertical
+    }
+    private var transitionStyle: ImageTransitionStyle {
+        ImageTransitionStyle(rawValue: imageTransitionStyleRaw) ?? .crossfade
+    }
+    private var canvasScale: CGFloat {
+        ImageViewportGeometry.canvasScale(forExtraPercent: canvasPaddingPercent)
     }
 
     var body: some View {
@@ -159,14 +175,12 @@ struct ImageCanvasView: View {
                     imageViewport(
                         !reduceAnimationMotion && animatedGeneration == frame.request.selectionGeneration
                             ? (animatedImage ?? frame.image) : frame.image,
+                        presentedURL: frame.request.url,
                         in: geometry.size,
                         viewport: shownViewport,
-                        absoluteZoomPercent: renderedZoomPercent
+                        absoluteZoomPercent: renderedZoomPercent,
+                        animatesImageTransitions: transitionStyle == .crossfade && !reduceAnimationMotion
                     )
-                    // A quarter turn is a new layout epoch, not a new image
-                    // decode. Recreating this visual subtree clears SwiftUI's
-                    // cached transform/layout while retaining the NSImage.
-                    .id(shownViewport.revision)
                     .allowsHitTesting(isCurrentImage)
                     .accessibilityHidden(!isCurrentImage)
                 } else if browser.isScanning && browser.selectedURL == nil {
@@ -191,6 +205,30 @@ struct ImageCanvasView: View {
                     emptyCanvas
                 }
 
+                if let notice = browser.navigationBoundaryNotice {
+                    let message = l.text(notice.rawValue)
+                    Text(message)
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 12)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .overlay {
+                            Capsule().strokeBorder(Color.primary.opacity(0.09), lineWidth: 0.5)
+                        }
+                        .shadow(color: .black.opacity(0.22), radius: 16, y: 7)
+                        .padding(24)
+                        .allowsHitTesting(false)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(message)
+                        .accessibilityIdentifier("canvas.boundaryNotice")
+                        .transition(
+                            reduceAnimationMotion
+                                ? .opacity
+                                : .scale(scale: 0.92).combined(with: .opacity)
+                        )
+                }
+
                 VStack {
                     Spacer()
                     statusLine(absoluteZoomPercent: renderedZoomPercent)
@@ -206,6 +244,10 @@ struct ImageCanvasView: View {
                 }
                 .accessibilityHidden(true)
             }
+            .animation(
+                reduceAnimationMotion ? nil : .easeOut(duration: 0.16),
+                value: browser.navigationBoundaryNotice
+            )
             .task(id: "\(browser.selectionGeneration)-\(browser.zoom)-\(browser.quarterTurn.rawValue)") {
                 statusIsRecent = true
                 do { try await Task.sleep(nanoseconds: 2_500_000_000) }
@@ -284,50 +326,33 @@ struct ImageCanvasView: View {
 
     private func imageViewport(
         _ image: NSImage,
+        presentedURL: URL?,
         in container: CGSize,
         viewport: CanvasViewport,
-        absoluteZoomPercent: Int?
+        absoluteZoomPercent: Int?,
+        animatesImageTransitions: Bool
     ) -> some View {
         let rotation = viewport.rotation
-        let layout = ViewerGeometry.decodedSize(for: image).flatMap {
-            ViewerGeometry.canvasLayout(
-                imageSize: $0,
-                viewportSize: container,
-                rotation: rotation,
-                zoom: viewport.zoom * gestureScale
-            )
-        }
 
         return Group {
-            if let layout {
-                ScrollView([.horizontal, .vertical], showsIndicators: false) {
-                    Image(nsImage: image)
-                        .resizable()
-                        .interpolation(.high)
-                        .aspectRatio(contentMode: .fit)
-                        .frame(
-                            width: layout.unrotatedImageSize.width,
-                            height: layout.unrotatedImageSize.height
-                        )
-                        .rotationEffect(.degrees(rotation.degrees))
-                        // The outer frame is in the displayed orientation. It
-                        // is therefore exactly what the window-sizing layer
-                        // consumes at fit zoom, rather than an unrotated image
-                        // frame padded after the fact.
-                        .frame(
-                            width: layout.canvasSize.width,
-                            height: layout.canvasSize.height,
-                            alignment: .center
-                        )
-                        .gesture(
-                            MagnificationGesture()
-                                .updating($gestureScale) { value, state, _ in state = value }
-                                .onEnded { value in
-                                    browser.zoom = min(max(browser.zoom * value, 0.15), 12)
-                                }
-                        )
-                        .onTapGesture(count: 2) { browser.fitImage() }
-                }
+            if ViewerGeometry.decodedSize(for: image) != nil {
+                InteractiveImageView(
+                    image: image,
+                    rotation: rotation,
+                    committedZoom: viewport.zoom,
+                    documentURL: presentedURL,
+                    animatesTransitions: animatesImageTransitions,
+                    panDirection: panDirection,
+                    navigationAxis: navigationAxis,
+                    canvasScale: canvasScale,
+                    onZoomCommit: { zoom in
+                        browser.zoom = ImageViewportGeometry.clampedZoom(zoom)
+                    },
+                    onPrevious: { browser.previous() },
+                    onNext: { browser.next() },
+                    onFit: { browser.fitImage() }
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 emptyCanvas
             }
@@ -501,7 +526,8 @@ struct ImageCanvasView: View {
                   imageSize: decodedSize,
                   viewportSize: container,
                   rotation: rotation,
-                  zoom: browser.zoom * gestureScale
+                  zoom: browser.zoom,
+                  canvasScale: canvasScale
               )?.unrotatedImageSize else { return nil }
         let displayed = CGSize(
             // SwiftUI layout uses points; the source dimensions are physical
@@ -522,7 +548,8 @@ struct ImageCanvasView: View {
         var demand = max(container.width, container.height) * displayScale * zoomDemand * 1.25
         if limit > ImageRenderRequest.standardPixelLimit, let sourceSize,
            let layout = ViewerGeometry.canvasLayout(imageSize: sourceSize,
-               viewportSize: container, rotation: browser.quarterTurn, zoom: browser.zoom) {
+               viewportSize: container, rotation: browser.quarterTurn, zoom: browser.zoom,
+               canvasScale: canvasScale) {
             // A narrow screenshot can fill the viewport height without
             // filling its width. Scale the requested pixels with the image,
             // including the part outside the viewport that can be scrolled to.
