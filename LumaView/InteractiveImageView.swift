@@ -1,0 +1,523 @@
+import AppKit
+import SwiftUI
+
+/// Bridges the native gesture canvas into SwiftUI. Rendering, decoding and
+/// overlays stay in the existing pipeline; this view owns only presentation
+/// and pointer/gesture input for the image currently on screen.
+struct InteractiveImageView: NSViewRepresentable {
+    let image: NSImage
+    let rotation: QuarterTurn
+    let committedZoom: CGFloat
+    let documentURL: URL?
+    let animatesTransitions: Bool
+    let panDirection: CanvasPanDirection
+    let navigationAxis: TrackpadNavigationAxis
+    let canvasScale: CGFloat
+    let onZoomCommit: (CGFloat) -> Void
+    let onPrevious: () -> Void
+    let onNext: () -> Void
+    let onFit: () -> Void
+
+    func makeNSView(context: Context) -> TrackpadImageView {
+        let view = TrackpadImageView()
+        view.apply(
+            image: image,
+            rotation: rotation,
+            committedZoom: committedZoom,
+            documentURL: documentURL,
+            animatesTransitions: animatesTransitions,
+            panDirection: panDirection,
+            navigationAxis: navigationAxis,
+            canvasScale: canvasScale,
+            onZoomCommit: onZoomCommit,
+            onPrevious: onPrevious,
+            onNext: onNext,
+            onFit: onFit
+        )
+        return view
+    }
+
+    func updateNSView(_ view: TrackpadImageView, context: Context) {
+        view.apply(
+            image: image,
+            rotation: rotation,
+            committedZoom: committedZoom,
+            documentURL: documentURL,
+            animatesTransitions: animatesTransitions,
+            panDirection: panDirection,
+            navigationAxis: navigationAxis,
+            canvasScale: canvasScale,
+            onZoomCommit: onZoomCommit,
+            onPrevious: onPrevious,
+            onNext: onNext,
+            onFit: onFit
+        )
+    }
+}
+
+private struct CanvasTransitionFrame {
+    let image: NSImage
+    let imageSize: CGSize
+    let rotation: QuarterTurn
+    let viewport: ImageViewportState
+    let canvasScale: CGFloat
+}
+
+/// Native canvas that draws the currently presented bitmap with an explicit
+/// normalized viewport. `magnify(with:)` anchors zoom below the pointer;
+/// `scrollWheel(with:)` pans while enlarged and recognizes one browsing swipe
+/// on the user's preferred axis while the canvas fits.
+@MainActor
+final class TrackpadImageView: NSView {
+    private var image: NSImage?
+    private var imageSize: CGSize?
+    private var rotation: QuarterTurn = .zero
+    private var documentURL: URL?
+    private var committedZoom: CGFloat = 1
+    private var viewport = ImageViewportState.centered
+    private var recognizer = TrackpadNavigationRecognizer()
+    private var panDirection: CanvasPanDirection = .followFingers
+    private var navigationAxis: TrackpadNavigationAxis = .vertical
+    private var canvasScale: CGFloat = ImageViewportGeometry.canvasScale(
+        forExtraPercent: ImageViewportGeometry.defaultCanvasPaddingPercent
+    )
+
+    private var lastPointer: CGPoint?
+    private var pointerTrackingArea: NSTrackingArea?
+    private var isMagnifying = false
+    private var magnificationAnchor = CGPoint.zero
+    private var magnificationStartState = ImageViewportState.centered
+    private var animatesTransitions = true
+    private var transition: CanvasTransitionFrame?
+    private var transitionTask: Task<Void, Never>?
+    private var transitionStartedAt: TimeInterval = 0
+    private var transitionProgress: CGFloat = 1
+
+    private var onZoomCommit: (CGFloat) -> Void = { _ in }
+    private var onPrevious: () -> Void = {}
+    private var onNext: () -> Void = {}
+    private var onFit: () -> Void = {}
+
+    override var isFlipped: Bool { true }
+    override var isOpaque: Bool { false }
+    override var acceptsFirstResponder: Bool { true }
+
+    deinit {
+        transitionTask?.cancel()
+    }
+
+    func apply(
+        image: NSImage,
+        rotation: QuarterTurn,
+        committedZoom: CGFloat,
+        documentURL: URL?,
+        animatesTransitions: Bool,
+        panDirection: CanvasPanDirection,
+        navigationAxis: TrackpadNavigationAxis,
+        canvasScale: CGFloat,
+        onZoomCommit: @escaping (CGFloat) -> Void,
+        onPrevious: @escaping () -> Void,
+        onNext: @escaping () -> Void,
+        onFit: @escaping () -> Void
+    ) {
+        self.onZoomCommit = onZoomCommit
+        self.onPrevious = onPrevious
+        self.onNext = onNext
+        self.onFit = onFit
+
+        let nextImageSize = ViewerGeometry.decodedSize(for: image)
+        let nextCommittedZoom = ImageViewportGeometry.clampedZoom(committedZoom)
+        let nextCanvasScale = ImageViewportGeometry.clampedCanvasScale(canvasScale)
+        let didChangeDocument = self.documentURL != documentURL
+        let didChangeRotation = self.rotation != rotation
+        let didChangeCommittedZoom = abs(nextCommittedZoom - self.committedZoom) > 0.000_1
+        let previousFrame: CanvasTransitionFrame? = didChangeDocument
+            ? self.image.flatMap { previousImage in
+                self.imageSize.map { previousSize in
+                    CanvasTransitionFrame(
+                        image: previousImage,
+                        imageSize: previousSize,
+                        rotation: self.rotation,
+                        viewport: self.viewport,
+                        canvasScale: self.canvasScale
+                    )
+                }
+            }
+            : nil
+        let canAnimateTransition = animatesTransitions && !isMagnifying
+
+        self.image = image
+        self.imageSize = nextImageSize
+        self.documentURL = documentURL
+        self.committedZoom = nextCommittedZoom
+        self.panDirection = panDirection
+        self.navigationAxis = navigationAxis
+        self.canvasScale = nextCanvasScale
+        self.animatesTransitions = animatesTransitions
+        recognizer.setPreferredAxis(navigationAxis)
+
+        if isMagnifying, didChangeDocument || didChangeRotation {
+            cancelMagnification()
+        }
+        guard !isMagnifying else {
+            // Animation frames and unrelated SwiftUI updates may arrive during
+            // a pinch. Keep the live gesture state until it ends or cancels.
+            self.rotation = rotation
+            needsDisplay = true
+            return
+        }
+
+        self.rotation = rotation
+        if didChangeDocument || didChangeRotation {
+            viewport = ImageViewportState(zoom: nextCommittedZoom, center: CGPoint(x: 0.5, y: 0.5))
+            // The switching swipe may still be delivering `.changed` events
+            // after this update. Suppress them until the physical gesture ends.
+            recognizer.interruptUntilNextGesture()
+        } else if let imageSize {
+            let targetZoom = didChangeCommittedZoom ? nextCommittedZoom : viewport.zoom
+            viewport = ImageViewportGeometry.state(
+                preservingCenterOf: viewport,
+                zoom: targetZoom,
+                imageSize: imageSize,
+                viewportSize: bounds.size,
+                rotation: rotation,
+                canvasScale: canvasScale
+            )
+        }
+        if didChangeDocument, canAnimateTransition, let previousFrame {
+            beginTransition(from: previousFrame)
+        } else if didChangeDocument || didChangeRotation || !animatesTransitions {
+            finishTransition()
+        }
+        needsDisplay = true
+    }
+
+    override func layout() {
+        super.layout()
+        guard !isMagnifying, let imageSize else { return }
+        // A live window resize changes the fit scale. The normalized center is
+        // retained and clamped to the new scrollable range.
+        viewport = ImageViewportGeometry.state(
+            preservingCenterOf: viewport,
+            zoom: viewport.zoom,
+            imageSize: imageSize,
+            viewportSize: bounds.size,
+            rotation: rotation,
+            canvasScale: canvasScale
+        )
+        needsDisplay = true
+    }
+
+    private func beginTransition(from previous: CanvasTransitionFrame) {
+        transitionTask?.cancel()
+        transition = previous
+        transitionProgress = 0
+        transitionStartedAt = Date.timeIntervalSinceReferenceDate
+        transitionTask = Task { [weak self] in
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(nanoseconds: 16_000_000)
+                } catch {
+                    return
+                }
+                guard let self else { return }
+                let elapsed = Date.timeIntervalSinceReferenceDate - self.transitionStartedAt
+                let linear = min(max(elapsed / ImageTransitionStyle.crossfadeDuration, 0), 1)
+                self.transitionProgress = ImageTransitionStyle.crossfadeProgress(after: elapsed)
+                self.needsDisplay = true
+                if linear >= 1 {
+                    self.transition = nil
+                    self.transitionProgress = 1
+                    self.transitionTask = nil
+                    return
+                }
+            }
+        }
+    }
+
+    private func finishTransition() {
+        transitionTask?.cancel()
+        transitionTask = nil
+        guard transition != nil || transitionProgress < 1 else { return }
+        transition = nil
+        transitionProgress = 1
+        needsDisplay = true
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil {
+            finishTransition()
+            if isMagnifying { cancelMagnification() }
+        }
+        super.viewWillMove(toWindow: newWindow)
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        needsDisplay = true
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let pointerTrackingArea { removeTrackingArea(pointerTrackingArea) }
+        let area = NSTrackingArea(
+            rect: .zero,
+            options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        pointerTrackingArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        updatePointer(with: event)
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        updatePointer(with: event)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        lastPointer = nil
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        finishTransition()
+        if event.clickCount >= 2 {
+            onFit()
+        } else {
+            super.mouseDown(with: event)
+        }
+    }
+
+    private func updatePointer(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        lastPointer = bounds.contains(point) ? point : nil
+    }
+
+    // MARK: - Pointer-anchored magnification
+
+    override func magnify(with event: NSEvent) {
+        guard let imageSize else { return }
+        switch event.phase {
+        case .began:
+            beginMagnification(with: event)
+            applyMagnification(event, imageSize: imageSize)
+        case .changed:
+            if !isMagnifying { beginMagnification(with: event) }
+            applyMagnification(event, imageSize: imageSize)
+        case .ended:
+            if !isMagnifying { beginMagnification(with: event) }
+            applyMagnification(event, imageSize: imageSize)
+            endMagnification()
+        case .cancelled:
+            cancelMagnification()
+        default:
+            break
+        }
+    }
+
+    private func beginMagnification(with event: NSEvent) {
+        guard let imageSize else { return }
+        finishTransition()
+        let pointer = convert(event.locationInWindow, from: nil)
+        magnificationStartState = viewport
+        isMagnifying = true
+        recognizer.reset()
+
+        if let frame = ImageViewportGeometry.imageRect(
+            imageSize: imageSize,
+            viewportSize: bounds.size,
+            rotation: rotation,
+            state: viewport,
+            canvasScale: canvasScale
+        ), frame.contains(pointer) {
+            magnificationAnchor = pointer
+        } else {
+            // The trackpad gesture belongs to this view, but a pointer in the
+            // letterboxing is not over an image point. Fall back to centered
+            // zoom, matching the toolbar controls.
+            magnificationAnchor = CGPoint(x: bounds.midX, y: bounds.midY)
+        }
+    }
+
+    private func applyMagnification(_ event: NSEvent, imageSize: CGSize) {
+        guard event.magnification.isFinite else { return }
+        // AppKit reports each event's incremental magnification change.
+        // Applying it to the current clamped state avoids wind-up at a limit.
+        let factor = max(0.01, 1 + event.magnification)
+        viewport = ImageViewportGeometry.anchoredState(
+            startingAt: viewport,
+            zoom: viewport.zoom * factor,
+            anchor: magnificationAnchor,
+            imageSize: imageSize,
+            viewportSize: bounds.size,
+            rotation: rotation,
+            canvasScale: canvasScale
+        )
+        needsDisplay = true
+    }
+
+    private func endMagnification() {
+        guard isMagnifying else { return }
+        isMagnifying = false
+        committedZoom = viewport.zoom
+        onZoomCommit(viewport.zoom)
+        needsDisplay = true
+    }
+
+    private func cancelMagnification() {
+        guard isMagnifying else { return }
+        isMagnifying = false
+        viewport = magnificationStartState
+        needsDisplay = true
+    }
+
+    // MARK: - Pan and browsing swipe
+
+    override func scrollWheel(with event: NSEvent) {
+        guard let imageSize, bounds.width > 0, bounds.height > 0 else { return }
+
+        if viewport.zoom > 1.000_1 {
+            finishTransition()
+            let physicalDelta = scrollDelta(for: event)
+            let centerDelta = panDirection.centerDelta(forPhysicalFingerDelta: physicalDelta)
+            let next = ImageViewportGeometry.pannedState(
+                viewport,
+                byScrollingDelta: centerDelta,
+                imageSize: imageSize,
+                viewportSize: bounds.size,
+                rotation: rotation,
+                canvasScale: canvasScale
+            )
+            if next != viewport {
+                viewport = next
+                needsDisplay = true
+            }
+            return
+        }
+
+        // Browsing swipes are unmodified precise trackpad gestures. A wheel
+        // mouse, modified scroll and momentum tail never change the selection.
+        guard event.hasPreciseScrollingDeltas,
+              event.modifierFlags.intersection([.command, .shift, .control, .option]).isEmpty else {
+            return
+        }
+        let sample = TrackpadNavigationRecognizer.Sample(
+            // `scrollingDeltaX` already follows the user's Natural Scrolling
+            // preference. Normalize it back to physical finger direction so
+            // gestures behave consistently with the setting on or off.
+            deltaX: event.scrollingDeltaX * physicalDirectionSign(for: event),
+            deltaY: event.scrollingDeltaY * physicalDirectionSign(for: event),
+            phase: navigationPhase(for: event),
+            hasPreciseDeltas: true
+        )
+        guard let direction = recognizer.consume(sample) else { return }
+        switch direction {
+        case .previous: onPrevious()
+        case .next: onNext()
+        }
+    }
+
+    private func physicalDirectionSign(for event: NSEvent) -> CGFloat {
+        event.isDirectionInvertedFromDevice ? 1 : -1
+    }
+
+    private func scrollDelta(for event: NSEvent) -> CGPoint {
+        let direction = physicalDirectionSign(for: event)
+        if event.hasPreciseScrollingDeltas {
+            return CGPoint(
+                x: event.scrollingDeltaX * direction,
+                y: event.scrollingDeltaY * direction
+            )
+        }
+        // Coarse wheel events report line deltas. Convert them to a modest
+        // point movement so an external mouse can still pan a zoomed image.
+        let lineHeight: CGFloat = 28
+        return CGPoint(
+            x: event.scrollingDeltaX * lineHeight * direction,
+            y: event.scrollingDeltaY * lineHeight * direction
+        )
+    }
+
+    private func navigationPhase(for event: NSEvent) -> TrackpadNavigationRecognizer.Phase {
+        let phase = event.phase
+        if phase.contains(.cancelled) { return .cancelled }
+        if phase.contains(.ended) { return .ended }
+        if phase.contains(.began) { return .began }
+        if phase.contains(.changed) { return .changed }
+        if !event.momentumPhase.isEmpty { return .momentum }
+        return .none
+    }
+
+    // MARK: - Drawing
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        context.clear(bounds)
+        guard let image, let imageSize else { return }
+        drawImage(image, imageSize: imageSize, rotation: rotation,
+                  viewport: viewport, canvasScale: canvasScale, alpha: 1)
+        if let transition, transitionProgress < 1 {
+            // Keep the new frame beneath and fade the previous presentation
+            // above it. The saved viewport includes its old zoom, pan and
+            // rotation, so aspect changes dissolve without a layout jump.
+            drawImage(transition.image, imageSize: transition.imageSize,
+                      rotation: transition.rotation, viewport: transition.viewport,
+                      canvasScale: transition.canvasScale, alpha: 1 - transitionProgress)
+        }
+    }
+
+    private func drawImage(
+        _ image: NSImage,
+        imageSize: CGSize,
+        rotation: QuarterTurn,
+        viewport: ImageViewportState,
+        canvasScale: CGFloat,
+        alpha: CGFloat
+    ) {
+        guard alpha > 0, let context = NSGraphicsContext.current?.cgContext,
+              let layout = ImageViewportGeometry.layout(
+                imageSize: imageSize,
+                viewportSize: bounds.size,
+                rotation: rotation,
+                zoom: viewport.zoom,
+                canvasScale: canvasScale
+              ),
+              let displayedRect = ImageViewportGeometry.imageRect(
+                imageSize: imageSize,
+                viewportSize: bounds.size,
+                rotation: rotation,
+                state: viewport,
+                canvasScale: canvasScale
+              ) else { return }
+
+        let unrotated = layout.unrotatedImageSize
+        guard unrotated.width > 0, unrotated.height > 0 else { return }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current?.imageInterpolation = .high
+        context.setAlpha(alpha)
+
+        // The view is flipped (top-left origin). In this coordinate system a
+        // positive quarter turn rotates clockwise, matching SwiftUI's former
+        // rotationEffect behavior.
+        context.translateBy(x: displayedRect.midX, y: displayedRect.midY)
+        context.rotate(by: CGFloat(rotation.rawValue) * .pi / 2)
+        let destination = CGRect(
+            x: -unrotated.width / 2,
+            y: -unrotated.height / 2,
+            width: unrotated.width,
+            height: unrotated.height
+        )
+        image.draw(
+            in: destination,
+            from: .zero,
+            operation: .sourceOver,
+            fraction: alpha,
+            respectFlipped: true,
+            hints: nil
+        )
+        NSGraphicsContext.restoreGraphicsState()
+    }
+}

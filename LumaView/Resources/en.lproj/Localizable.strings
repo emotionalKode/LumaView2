@@ -1,4 +1,4 @@
-"settings.title" = "LumaView Settings";
+"settings.title" = "LumaView2 Settings";
 "app.appearance" = "Appearance";
 "app.language" = "Language";
 "language.automatic" = "Automatic";
@@ -7,8 +7,29 @@
 "settings.interface" = "Interface";
 "settings.updates" = "Updates";
 "settings.currentVersion" = "Current version";
+"settings.panDirection" = "Pan direction when zoomed";
+"pan.followFingers" = "Follow fingers";
+"pan.reverse" = "Reverse";
+"settings.navigationGesture" = "Switch images with";
+"navigation.vertical" = "Vertical swipe";
+"navigation.horizontal" = "Horizontal swipe";
+"settings.imageTransition" = "Image transition";
+"transition.crossfade" = "Soft crossfade";
+"transition.none" = "None";
+"settings.about" = "About";
+"settings.about.intro" = "LumaView2 is an independently maintained open-source image viewer focused on a refined, lightweight experience for the MacBook trackpad. It is an independent derivative and is not an official release of the original project.";
+"settings.about.story" = "The original LumaView was created by ixiehao. To make two-finger navigation, pinch zooming, and continuous browsing feel more natural, emotionalKode forked the project and added pointer-anchored zoom, configurable gesture controls, a unified window size, canvas buffering, first/last-image feedback, and crossfade transitions.";
+"settings.about.credits" = "LumaView2 is based on ixiehao/LumaView and is distributed under the MIT License. Requirements, design tradeoffs, and real-device testing are the responsibility of emotionalKode. AI coding assistants were used during development.";
+"about.upstream" = "Original LumaView";
+"about.upstreamAuthor" = "Original author ixiehao";
+"about.mitLicense" = "MIT License";
+"settings.canvasPadding" = "Canvas larger than image";
+"settings.canvasPaddingHelp" = "The canvas is %d%% larger than the image. The extra space is divided evenly around it.";
+"settings.windowSize" = "Default window size";
+"settings.windowSizeUnit" = "pt";
+"settings.windowSizeHelp" = "Drag to resize width and height together. You can also enter exact dimensions below; sizes beyond the visible screen are fitted automatically.";
 "settings.updatePrivacy" = "Checks GitHub for new versions.";
-"about.menu" = "About LumaView";
+"about.menu" = "About LumaView2";
 "about.description" = "Browse, zoom and compare images on your Mac.";
 "about.developer" = "Developer";
 "about.website" = "Website";
@@ -20,14 +41,14 @@
 "about.copyVersion" = "Copy Version";
 "about.versionCopied" = "Copied";
 "about.licenseUnavailable" = "The bundled license text is unavailable.";
-"about.project" = "LumaView on GitHub";
+"about.project" = "LumaView2 on GitHub";
 "about.feedback" = "Report an issue on GitHub";
-"update.available" = "LumaView %@ is available.";
+"update.available" = "LumaView2 %@ is available.";
 "update.menu.available" = "View Version %@";
 "update.menu.check" = "Check for Updates…";
 "update.check.title" = "Software Update";
-"update.check.upToDate" = "You’re using the latest version of LumaView.";
-"update.check.unavailable" = "LumaView could not check for updates. Please try again later.";
+"update.check.upToDate" = "You’re using the latest version of LumaView2.";
+"update.check.unavailable" = "LumaView2 could not check for updates. Please try again later.";
 "button.ok" = "OK";
 "menu.browse" = "Browse";
 "menu.image" = "Image";
@@ -48,6 +69,8 @@
 "error.noPrintSelection" = "No image selected to print.";
 "error.printPreparation" = "Unable to prepare this image for printing.";
 "status.preparingPrint" = "Preparing image for printing…";
+"status.firstImage" = "Already at the first image!";
+"status.lastImage" = "Already at the last image!";
 "toolbar.previous" = "Previous image (←)";
 "toolbar.next" = "Next image (→)";
 "toolbar.zoomOut" = "Zoom out";
@@ -82,12 +105,12 @@
 "metadata.focalLength" = "Focal length";
 "metadata.shutterCount" = "Shutter count";
 "metadata.noExif" = "No EXIF metadata in this image.";
-"system.item.about" = "About LumaView";
+"system.item.about" = "About LumaView2";
 "system.item.services" = "Services";
-"system.item.hideApp" = "Hide LumaView";
+"system.item.hideApp" = "Hide LumaView2";
 "system.item.hideOthers" = "Hide Others";
 "system.item.showAll" = "Show All";
-"system.item.quit" = "Quit LumaView";
+"system.item.quit" = "Quit LumaView2";
 "system.item.close" = "Close";
 "system.item.save" = "Save";
 "system.item.duplicate" = "Duplicate";
@@ -113,7 +136,7 @@
 "system.item.minimize" = "Minimize";
 "system.item.zoom" = "Zoom";
 "system.item.bringAllToFront" = "Bring All to Front";
-"system.item.help" = "LumaView Help";
+"system.item.help" = "LumaView2 Help";
 "system.item.settings" = "Settings…";
 "system.item.showTabBar" = "Show Tab Bar";
 "system.item.hideTabBar" = "Hide Tab Bar";
@@ -128,7 +151,7 @@
 "metadata.pageSize" = "Page size";
 "settings.general" = "General";
 "settings.defaultApplications" = "Default Applications";
-"defaults.description" = "Choose which file formats LumaView opens by default.";
+"defaults.description" = "Choose which file formats LumaView2 opens by default.";
 "defaults.format" = "Format";
 "defaults.extensions" = "Extensions";
 "defaults.currentApplication" = "Current app";
@@ -136,7 +159,7 @@
 "defaults.selectImages" = "Select images";
 "defaults.clear" = "Clear selection";
 "defaults.apply" = "Set as default";
-"defaults.installFirst" = "Move LumaView to Applications before setting it as the default app.";
+"defaults.installFirst" = "Move LumaView2 to Applications before setting it as the default app.";
 "defaults.applied" = "Updated %d file formats.";
 "defaults.failed" = "Could not change: %@. Try again or use Finder’s Get Info.";
 "defaults.cancelled" = "Cancelled. Changes already applied have been kept.";
@@ -170,9 +193,9 @@
 
 "button.downloadAndQuit" = "Go to Download and Quit";
 
-"update.quitHint" = "Opens the download page, then quits LumaView and closes all viewing windows. Replace the app only after it has quit.";
+"update.quitHint" = "Opens the download page, then quits LumaView2 and closes all viewing windows. Replace the app only after it has quit.";
 
-"update.downloadUnavailable" = "The download page could not be opened. LumaView will stay open. Please try again.";
+"update.downloadUnavailable" = "The download page could not be opened. LumaView2 will stay open. Please try again.";
 "language.followSystem" = "Follow System";
 
 "menu.openNewWindowsTitle" = "Open in New Windows";

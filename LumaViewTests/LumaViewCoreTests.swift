@@ -693,12 +693,12 @@ final class LumaViewCoreTests: XCTestCase {
             preferences.set(language.rawValue, forKey: "luma.language")
             for appearance in [AppAppearance.light, .dark] {
                 preferences.set(appearance.rawValue, forKey: "luma.appearance")
-                for tab in 0...1 {
+                for tab in 0...2 {
                     let model = DefaultApplicationsModel(applicationURL: URL(fileURLWithPath: "/Applications/LumaView.app"), handler: handler)
                     model.refresh()
                     model.select(DefaultImageFormat.common[0], enabled: true)
                     model.select(DefaultImageFormat.common[1], enabled: true)
-                    let size = CGSize(width: 560, height: tab == 0 ? 280 : 510)
+                    let size = CGSize(width: 560, height: tab == 0 ? 540 : 510)
                     let root = LumaSettingsView(updateChecker: UpdateChecker(defaults: preferences), defaultApplications: model, initialTab: tab)
                         .defaultAppStorage(preferences)
                     let host = NSHostingView(rootView: root)
@@ -714,6 +714,8 @@ final class LumaViewCoreTests: XCTestCase {
                     host.layoutSubtreeIfNeeded()
                     XCTAssertFalse(window.isVisible)
                     XCTAssertNil(window.toolbar, "Text navigation must not create an empty icon toolbar")
+                    XCTAssertEqual(host.fittingSize.width, 560, accuracy: 1)
+                    XCTAssertEqual(host.fittingSize.height, size.height, accuracy: 1)
                     let frameView = try XCTUnwrap(host.superview)
                     let bitmap = try XCTUnwrap(frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds))
                     frameView.cacheDisplay(in: frameView.bounds, to: bitmap)
@@ -1662,7 +1664,7 @@ final class LumaViewCoreTests: XCTestCase {
     }
 
     @MainActor
-    func testDocumentWindowFitsOnTheFirstNewCanvasFrame() async throws {
+    func testDocumentWindowKeepsUnifiedSizeAcrossImagesAndRotation() async throws {
         try XCTSkipIf(NSScreen.main == nil, "Native fitting requires a display environment")
         let landscape = directory.appendingPathComponent("01.png")
         let portrait = directory.appendingPathComponent("02.png")
@@ -1706,8 +1708,8 @@ final class LumaViewCoreTests: XCTestCase {
         controller.browser.open(file: landscape)
         try await Self.waitForScan(controller.browser)
         try await waitForPixels(isRed)
-        let wide = window.frame.size
-        XCTAssertGreaterThan(wide.width, wide.height)
+        let unified = window.frame.size
+        XCTAssertGreaterThan(unified.width, unified.height)
         var resizedTo: [CGSize] = []
         let observer = NotificationCenter.default.publisher(for: NSWindow.didResizeNotification, object: window)
             .sink { _ in resizedTo.append(window.frame.size) }
@@ -1718,14 +1720,14 @@ final class LumaViewCoreTests: XCTestCase {
         for _ in 0..<8 {
             try await Task.sleep(nanoseconds: 14_000_000)
             XCTAssertTrue(isRed(try center()))
-            XCTAssertEqual(window.frame.size, wide)
+            XCTAssertEqual(window.frame.size, unified)
         }
         metadata.isSuspended = false
         try await waitForPixels(isBlue)
-        let tall = window.frame.size
-        XCTAssertLessThan(tall.width, tall.height, "The first visible portrait must use its final window size")
+        XCTAssertEqual(window.frame.width, unified.width, accuracy: 1, "A portrait must not reshape a unified window")
+        XCTAssertEqual(window.frame.height, unified.height, accuracy: 1, "A portrait must not reshape a unified window")
         try await Task.sleep(nanoseconds: 240_000_000)
-        XCTAssertEqual(resizedTo, [tall], "A selection must resize at most once, with its first frame")
+        XCTAssertTrue(resizedTo.isEmpty, "Changing from landscape to portrait must not resize")
 
         ImageMemoryCache.shared.clearAll()
         renders.isSuspended = true
@@ -1733,14 +1735,19 @@ final class LumaViewCoreTests: XCTestCase {
         for _ in 0..<8 {
             try await Task.sleep(nanoseconds: 14_000_000)
             XCTAssertTrue(isBlue(try center()))
-            XCTAssertEqual(window.frame.size, tall)
+            XCTAssertEqual(window.frame.size, unified)
         }
         XCTAssertEqual(controller.browser.sizeReadGeneration, controller.browser.selectionGeneration)
         renders.isSuspended = false
         try await waitForPixels(isRed)
-        XCTAssertEqual(window.frame.size, wide)
+        XCTAssertEqual(window.frame.size, unified)
+        controller.browser.rotate(by: 90)
+        XCTAssertTrue(controller.browser.quarterTurn == .clockwise)
+        XCTAssertEqual(window.frame.width, unified.width, accuracy: 1, "Rotation must not reshape a unified window")
+        XCTAssertEqual(window.frame.height, unified.height, accuracy: 1, "Rotation must not reshape a unified window")
+        controller.browser.fitImage()
         try await Task.sleep(nanoseconds: 240_000_000)
-        XCTAssertEqual(resizedTo, [tall, wide])
+        XCTAssertTrue(resizedTo.isEmpty, "Repeated selection and rotation must not resize")
         XCTAssertFalse(window.isVisible)
         XCTAssertFalse(window.isKeyWindow)
     }
@@ -2546,14 +2553,48 @@ final class LumaViewCoreTests: XCTestCase {
     }
 
     func testAboutVersionAndBundledLicenses() throws {
-        XCTAssertEqual(LumaAboutVersion(version: "1.3.11", build: "28").copyText, "LumaView 1.3.11 (28)")
-        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: "1.3.10").copyText, "LumaView 1.3.10")
-        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: " ").copyText, "LumaView 1.3.10")
-        XCTAssertEqual(LumaAboutVersion(version: nil, build: "27").copyText, "LumaView 27")
+        XCTAssertEqual(LumaAboutVersion(version: "1.3.11", build: "28").copyText, "LumaView2 1.3.11 (28)")
+        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: "1.3.10").copyText, "LumaView2 1.3.10")
+        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: " ").copyText, "LumaView2 1.3.10")
+        XCTAssertEqual(LumaAboutVersion(version: nil, build: "27").copyText, "LumaView2 27")
         XCTAssertNil(LumaAboutVersion(version: nil, build: nil).copyText)
-        XCTAssertEqual(LumaViewProjectLinks.developer.absoluteString, "https://github.com/ixiehao")
+        XCTAssertEqual(LumaViewProjectLinks.developer.absoluteString, "https://github.com/emotionalKode")
+        let current = LumaAboutVersion(bundle: .main)
+        XCTAssertEqual(current.number, "1.0.0")
+        XCTAssertEqual(current.build, "1")
+        XCTAssertEqual(L10n(language: .chinese).text("about.versionBuild", "1.0.0", "1"), "版本 1.0.0（1）")
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.lumaView.licenseText()).contains("Copyright (c) 2026 Xie Hao"))
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.tablerIcons.licenseText()).contains("Paweł Kuna"))
+    }
+
+    func testSettingsAboutCopyAndSourceLinksAreStableAcrossLanguages() throws {
+        XCTAssertEqual(LumaViewProjectLinks.repository.absoluteString,
+                       "https://github.com/emotionalKode/LumaView2")
+        XCTAssertEqual(LumaViewProjectLinks.issues.absoluteString,
+                       "https://github.com/emotionalKode/LumaView2/issues/new/choose")
+        XCTAssertEqual(LumaViewProjectLinks.upstreamRepository.absoluteString,
+                       "https://github.com/ixiehao/LumaView")
+        XCTAssertEqual(LumaViewProjectLinks.upstreamDeveloper.absoluteString,
+                       "https://github.com/ixiehao")
+        XCTAssertEqual(LumaViewProjectLinks.upstreamLicense.absoluteString,
+                       "https://github.com/ixiehao/LumaView/blob/main/LICENSE")
+        XCTAssertNotEqual(LumaViewProjectLinks.upstreamDeveloper, LumaViewProjectLinks.developer)
+
+        let chinese = L10n(language: .chinese)
+        XCTAssertEqual(chinese.text("settings.about"), "关于")
+        XCTAssertEqual(chinese.text("settings.about.intro"),
+                       "LumaView2 是一个长期独立维护的开源看图项目，专注于为 MacBook 触控板重新打磨轻量浏览体验。它是一个独立衍生项目，不是原版官方版本。")
+        XCTAssertTrue(chinese.text("settings.about.story").contains("ixiehao"))
+        XCTAssertTrue(chinese.text("settings.about.credits").contains("AI 编码助手协助"))
+        for language in AppLanguage.allCases where language != .automatic {
+            let l = L10n(language: language)
+            for key in ["settings.about.intro", "settings.about.story", "settings.about.credits"] {
+                let copy = l.text(key)
+                XCTAssertNotEqual(copy, key)
+                XCTAssertFalse(copy.contains("%"), "\(language.rawValue) \(key) must not contain format placeholders")
+                XCTAssertTrue(copy.contains("LumaView2") || copy.contains("emotionalKode"))
+            }
+        }
     }
 
     @MainActor
@@ -2610,26 +2651,23 @@ final class LumaViewCoreTests: XCTestCase {
         let version = LumaAboutVersion(bundle: .main)
         let versionNumber = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
         let buildNumber = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
-        let expected = "LumaView " + versionNumber + (buildNumber == versionNumber ? "" : " (\(buildNumber))")
+        let expected = "LumaView2 " + versionNumber + (buildNumber == versionNumber ? "" : " (\(buildNumber))")
         try press(.copyVersion, code: 49, text: " ")
         XCTAssertEqual(version.copyText, expected)
         XCTAssertEqual(clipboard.string(forType: .string), expected)
 
-        for (language, path) in [
-            (AppLanguage.english, ""), (.chinese, "zh/"), (.french, "fr/"),
-            (.russian, "ru/"), (.spanish, "es/"), (.japanese, "ja/"), (.korean, "ko/")
-        ] {
+        for language in [AppLanguage.english, .chinese, .french, .russian, .spanish, .japanese, .korean] {
             window.applyPreferences(localization: L10n(language: language), appearance: .light)
             try press(.website)
-            XCTAssertEqual(openedURLs.last?.absoluteString, "https://ixiehao.github.io/LumaView/" + path)
+            XCTAssertEqual(openedURLs.last?.absoluteString, "https://github.com/emotionalKode/LumaView2")
         }
         try press(.source)
         try press(.reportIssue)
         try press(.developer)
         XCTAssertEqual(openedURLs.suffix(3).map(\.absoluteString), [
-            "https://github.com/ixiehao/LumaView",
-            "https://github.com/ixiehao/LumaView/issues/new/choose",
-            "https://github.com/ixiehao"
+            "https://github.com/emotionalKode/LumaView2",
+            "https://github.com/emotionalKode/LumaView2/issues/new/choose",
+            "https://github.com/emotionalKode"
         ])
         XCTAssertEqual(openedURLs.count, 10)
         XCTAssertFalse(window.isVisible)
@@ -2680,10 +2718,9 @@ final class LumaViewCoreTests: XCTestCase {
 
     func testLanguageMenusAndLocalizedWebsiteUseTheSameSupportedChoices() {
         XCTAssertEqual(AppLanguage.menuOrder, [.automatic, .english, .chinese, .french, .russian, .spanish, .japanese, .korean])
-        let routes: [(AppLanguage, String)] = [(.english, ""), (.chinese, "zh/"), (.french, "fr/"),
-            (.russian, "ru/"), (.spanish, "es/"), (.japanese, "ja/"), (.korean, "ko/")]
-        for (language, route) in routes {
-            XCTAssertEqual(LumaViewProjectLinks.website(for: language).absoluteString, "https://ixiehao.github.io/LumaView/" + route)
+        for language in [AppLanguage.english, .chinese, .french, .russian, .spanish, .japanese, .korean] {
+            XCTAssertEqual(LumaViewProjectLinks.website(for: language),
+                           URL(string: "https://github.com/emotionalKode/LumaView2")!)
             let l = L10n(language: language)
             XCTAssertEqual(l.languageName(.automatic), l.text("language.followSystem"))
             XCTAssertEqual(l.languageName(.chinese), "简体中文")
@@ -2965,30 +3002,30 @@ final class LumaViewCoreTests: XCTestCase {
         let installed = try XCTUnwrap(ReleaseVersion(tag: "1.2.1"))
         let release = GitHubRelease(
             tagName: "v1.3.0",
-            htmlURL: try XCTUnwrap(URL(string: "https://github.com/ixiehao/LumaView/releases/tag/v1.3.0")),
+            htmlURL: try XCTUnwrap(URL(string: "https://github.com/emotionalKode/LumaView2/releases/tag/v1.3.0")),
             draft: false,
             prerelease: false
         )
 
-        XCTAssertEqual(release.update(newerThan: installed, expectedRepositoryPath: "ixiehao/LumaView")?.version, "v1.3.0")
+        XCTAssertEqual(release.update(newerThan: installed, expectedRepositoryPath: "emotionalKode/LumaView2")?.version, "v1.3.0")
         XCTAssertNil(GitHubRelease(
             tagName: "v9.0.0",
             htmlURL: try XCTUnwrap(URL(string: "https://github.com/other/LumaView/releases/tag/v9.0.0")),
             draft: false,
             prerelease: false
-        ).update(newerThan: installed, expectedRepositoryPath: "ixiehao/LumaView"))
+        ).update(newerThan: installed, expectedRepositoryPath: "emotionalKode/LumaView2"))
         XCTAssertNil(GitHubRelease(
             tagName: "v1.4.0",
-            htmlURL: try XCTUnwrap(URL(string: "https://github.com/ixiehao/LumaView/releases/tag/v1.4.0")),
+            htmlURL: try XCTUnwrap(URL(string: "https://github.com/emotionalKode/LumaView2/releases/tag/v1.4.0")),
             draft: false,
             prerelease: true
-        ).update(newerThan: installed, expectedRepositoryPath: "ixiehao/LumaView"))
+        ).update(newerThan: installed, expectedRepositoryPath: "emotionalKode/LumaView2"))
         XCTAssertNil(GitHubRelease(
             tagName: "1.2.1",
-            htmlURL: try XCTUnwrap(URL(string: "https://github.com/ixiehao/LumaView/releases/tag/v1.2.1")),
+            htmlURL: try XCTUnwrap(URL(string: "https://github.com/emotionalKode/LumaView2/releases/tag/v1.2.1")),
             draft: false,
             prerelease: false
-        ).update(newerThan: installed, expectedRepositoryPath: "ixiehao/LumaView"))
+        ).update(newerThan: installed, expectedRepositoryPath: "emotionalKode/LumaView2"))
     }
 
     @MainActor
@@ -3004,7 +3041,7 @@ final class LumaViewCoreTests: XCTestCase {
         await checker.checkForUpdate(force: true, announceResult: true)
         XCTAssertEqual(checker.notice, .available)
         XCTAssertEqual(checker.availableUpdate?.version, "v1.3.2")
-        XCTAssertEqual(checker.availableUpdate?.downloadURL.absoluteString, "https://github.com/ixiehao/LumaView/releases/tag/v1.3.2")
+        XCTAssertEqual(checker.availableUpdate?.downloadURL.absoluteString, "https://github.com/emotionalKode/LumaView2/releases/tag/v1.3.2")
     }
 
     @MainActor
@@ -3041,7 +3078,7 @@ final class LumaViewCoreTests: XCTestCase {
         var acceptsURL = false
         let checker = UpdateChecker(currentVersion: ReleaseVersion(tag: "1.0.0"), session: session,
             defaults: defaults, openURL: { url in
-                XCTAssertEqual(url.absoluteString, "https://github.com/ixiehao/LumaView/releases/tag/v1.3.2")
+                XCTAssertEqual(url.absoluteString, "https://github.com/emotionalKode/LumaView2/releases/tag/v1.3.2")
                 events.append("open")
                 return acceptsURL
             }, quitApplication: { events.append("quit") })
@@ -3594,6 +3631,429 @@ final class LumaViewCoreTests: XCTestCase {
 
     private var tiffFixtureHeader: Data { Data([0x49, 0x49, 42, 0, 8, 0, 0, 0]) }
 
+    // MARK: - Trackpad canvas geometry
+
+    func testPointerAnchoredZoomKeepsTheImagePointUnderTheCursor() throws {
+        let image = CGSize(width: 1_600, height: 1_200)
+        let viewport = CGSize(width: 800, height: 600)
+        let start = ImageViewportState.centered
+        let pointer = CGPoint(x: 200, y: 150)
+        let point = try XCTUnwrap(ImageViewportGeometry.normalizedPoint(
+            at: pointer, imageSize: image, viewportSize: viewport,
+            rotation: .zero, state: start
+        ))
+        XCTAssertEqual(point.x, 0.25, accuracy: 0.000_001)
+        XCTAssertEqual(point.y, 0.25, accuracy: 0.000_001)
+
+        let enlarged = ImageViewportGeometry.anchoredState(
+            startingAt: start, zoom: 2, anchor: pointer,
+            imageSize: image, viewportSize: viewport, rotation: .zero
+        )
+        XCTAssertEqual(enlarged.zoom, 2, accuracy: 0.000_001)
+        XCTAssertEqual(enlarged.center.x, 0.375, accuracy: 0.000_001)
+        XCTAssertEqual(enlarged.center.y, 0.375, accuracy: 0.000_001)
+        let afterEnlarge = try XCTUnwrap(ImageViewportGeometry.viewportPoint(
+            for: point, imageSize: image, viewportSize: viewport,
+            rotation: .zero, state: enlarged
+        ))
+        XCTAssertEqual(afterEnlarge.x, pointer.x, accuracy: 0.000_001)
+        XCTAssertEqual(afterEnlarge.y, pointer.y, accuracy: 0.000_001)
+
+        let reduced = ImageViewportGeometry.anchoredState(
+            startingAt: enlarged, zoom: 1.5, anchor: pointer,
+            imageSize: image, viewportSize: viewport, rotation: .zero
+        )
+        let afterReduce = try XCTUnwrap(ImageViewportGeometry.viewportPoint(
+            for: point, imageSize: image, viewportSize: viewport,
+            rotation: .zero, state: reduced
+        ))
+        XCTAssertEqual(afterReduce.x, pointer.x, accuracy: 0.000_001)
+        XCTAssertEqual(afterReduce.y, pointer.y, accuracy: 0.000_001)
+    }
+
+    @MainActor
+    func testAnchoredZoomUsesDisplayedCoordinatesForEveryRotation() throws {
+        let image = CGSize(width: 1_600, height: 1_200)
+        let viewport = CGSize(width: 900, height: 1_200)
+        for rotation in QuarterTurn.allCases {
+            let fit = ImageViewportGeometry.state(
+                preservingCenterOf: .centered, zoom: 1,
+                imageSize: image, viewportSize: viewport, rotation: rotation
+            )
+            let frame = try XCTUnwrap(ImageViewportGeometry.imageRect(
+                imageSize: image, viewportSize: viewport, rotation: rotation, state: fit
+            ))
+            let pointer = CGPoint(x: frame.minX + frame.width * 0.28,
+                                  y: frame.minY + frame.height * 0.67)
+            let point = try XCTUnwrap(ImageViewportGeometry.normalizedPoint(
+                at: pointer, imageSize: image, viewportSize: viewport,
+                rotation: rotation, state: fit
+            ))
+            let zoomed = ImageViewportGeometry.anchoredState(
+                startingAt: fit, zoom: 2.75, anchor: pointer,
+                imageSize: image, viewportSize: viewport, rotation: rotation
+            )
+            let projected = try XCTUnwrap(ImageViewportGeometry.viewportPoint(
+                for: point, imageSize: image, viewportSize: viewport,
+                rotation: rotation, state: zoomed
+            ))
+            XCTAssertEqual(projected.x, pointer.x, accuracy: 0.000_001, "\(rotation)")
+            XCTAssertEqual(projected.y, pointer.y, accuracy: 0.000_001, "\(rotation)")
+        }
+    }
+
+    func testViewportClampsEdgesAndCentersAxesThatDoNotScroll() throws {
+        let image = CGSize(width: 1_600, height: 1_200)
+        let viewport = CGSize(width: 800, height: 600)
+        let zoomed = ImageViewportState(zoom: 2, center: CGPoint(x: 0.5, y: 0.5))
+
+        let upperLeft = ImageViewportGeometry.anchoredState(
+            startingAt: zoomed, zoom: 8, anchor: .zero,
+            imageSize: image, viewportSize: viewport, rotation: .zero
+        )
+        let upperLeftRect = try XCTUnwrap(ImageViewportGeometry.imageRect(
+            imageSize: image, viewportSize: viewport, rotation: .zero, state: upperLeft
+        ))
+        XCTAssertLessThanOrEqual(upperLeftRect.minX, 0)
+        XCTAssertGreaterThanOrEqual(upperLeftRect.maxX, viewport.width)
+        XCTAssertLessThanOrEqual(upperLeftRect.minY, 0)
+        XCTAssertGreaterThanOrEqual(upperLeftRect.maxY, viewport.height)
+        let upperLeftPoint = try XCTUnwrap(ImageViewportGeometry.viewportPoint(
+            for: CGPoint(x: 0.25, y: 0.25), imageSize: image, viewportSize: viewport,
+            rotation: .zero, state: upperLeft
+        ))
+        XCTAssertEqual(upperLeftPoint.x, 0, accuracy: 0.000_001)
+        XCTAssertEqual(upperLeftPoint.y, 0, accuracy: 0.000_001)
+
+        let lowerRightPointer = CGPoint(x: viewport.width, y: viewport.height)
+        let lowerRight = ImageViewportGeometry.anchoredState(
+            startingAt: zoomed, zoom: 8, anchor: lowerRightPointer,
+            imageSize: image, viewportSize: viewport, rotation: .zero
+        )
+        let lowerRightRect = try XCTUnwrap(ImageViewportGeometry.imageRect(
+            imageSize: image, viewportSize: viewport, rotation: .zero, state: lowerRight
+        ))
+        XCTAssertLessThanOrEqual(lowerRightRect.minX, 0)
+        XCTAssertGreaterThanOrEqual(lowerRightRect.maxX, viewport.width)
+        XCTAssertLessThanOrEqual(lowerRightRect.minY, 0)
+        XCTAssertGreaterThanOrEqual(lowerRightRect.maxY, viewport.height)
+        let lowerRightPoint = try XCTUnwrap(ImageViewportGeometry.viewportPoint(
+            for: CGPoint(x: 0.75, y: 0.75), imageSize: image, viewportSize: viewport,
+            rotation: .zero, state: lowerRight
+        ))
+        XCTAssertEqual(lowerRightPoint.x, viewport.width, accuracy: 0.000_001)
+        XCTAssertEqual(lowerRightPoint.y, viewport.height, accuracy: 0.000_001)
+
+        let shrunk = ImageViewportGeometry.anchoredState(
+            startingAt: zoomed, zoom: 0.5, anchor: CGPoint(x: 20, y: 20),
+            imageSize: image, viewportSize: viewport, rotation: .zero
+        )
+        XCTAssertEqual(shrunk.center.x, 0.5, accuracy: 0.000_001)
+        XCTAssertEqual(shrunk.center.y, 0.5, accuracy: 0.000_001)
+        let shrunkRect = try XCTUnwrap(ImageViewportGeometry.imageRect(
+            imageSize: image, viewportSize: viewport, rotation: .zero, state: shrunk
+        ))
+        XCTAssertEqual(shrunkRect.midX, viewport.width / 2, accuracy: 0.000_001)
+        XCTAssertEqual(shrunkRect.midY, viewport.height / 2, accuracy: 0.000_001)
+
+        let panned = ImageViewportGeometry.pannedState(
+            zoomed, byScrollingDelta: CGPoint(x: 100_000, y: -100_000),
+            imageSize: image, viewportSize: viewport, rotation: .zero
+        )
+        let pannedRect = try XCTUnwrap(ImageViewportGeometry.imageRect(
+            imageSize: image, viewportSize: viewport, rotation: .zero, state: panned
+        ))
+        XCTAssertEqual(pannedRect.maxX, viewport.width, accuracy: 0.000_001)
+        XCTAssertEqual(pannedRect.minY, 0, accuracy: 0.000_001)
+    }
+
+    func testViewportZoomClampsInvalidInputAndCentersFitOnResize() {
+        XCTAssertEqual(ImageViewportGeometry.clampedZoom(-10), 0.15)
+        XCTAssertEqual(ImageViewportGeometry.clampedZoom(100), 12)
+        XCTAssertEqual(ImageViewportGeometry.clampedZoom(.nan), 1)
+
+        let image = CGSize(width: 1_600, height: 1_200)
+        let zoomed = ImageViewportState(zoom: 2, center: CGPoint(x: 0.25, y: 0.75))
+        let resized = ImageViewportGeometry.state(
+            preservingCenterOf: zoomed, zoom: zoomed.zoom,
+            imageSize: image, viewportSize: CGSize(width: 1_200, height: 900), rotation: .zero
+        )
+        XCTAssertEqual(resized.center.x, 0.25, accuracy: 0.000_001)
+        XCTAssertEqual(resized.center.y, 0.75, accuracy: 0.000_001)
+
+        let fit = ImageViewportGeometry.state(
+            preservingCenterOf: zoomed, zoom: 1,
+            imageSize: image, viewportSize: CGSize(width: 800, height: 600), rotation: .zero
+        )
+        XCTAssertEqual(fit.center.x, 0.5, accuracy: 0.000_001)
+        XCTAssertEqual(fit.center.y, 0.5, accuracy: 0.000_001)
+    }
+
+    func testCanvasIsTwentyPercentLargerByDefaultAndCanPanIntoItsBuffer() throws {
+        let scale = ImageViewportGeometry.canvasScale(forExtraPercent: 20)
+        XCTAssertEqual(scale, 1.2, accuracy: 0.000_001)
+        XCTAssertEqual(ImageViewportGeometry.canvasScale(forExtraPercent: -5), 1)
+        XCTAssertEqual(ImageViewportGeometry.canvasScale(forExtraPercent: 500), 2)
+        XCTAssertEqual(ImageViewportGeometry.canvasScale(forExtraPercent: .nan), 1.2)
+
+        let image = CGSize(width: 1_600, height: 1_200)
+        let viewport = CGSize(width: 800, height: 600)
+        let fit = try XCTUnwrap(ImageViewportGeometry.layout(
+            imageSize: image, viewportSize: viewport, rotation: .zero,
+            zoom: 1, canvasScale: scale
+        ))
+        XCTAssertEqual(fit.displayedImageSize.width, 800 / 1.2, accuracy: 0.000_1)
+        XCTAssertEqual(fit.displayedImageSize.height, 600 / 1.2, accuracy: 0.000_1)
+        XCTAssertEqual(fit.canvasSize.width, fit.displayedImageSize.width * 1.2, accuracy: 0.000_1)
+        XCTAssertEqual(fit.canvasSize.height, fit.displayedImageSize.height * 1.2, accuracy: 0.000_1)
+        XCTAssertEqual(fit.canvasSize.width, viewport.width, accuracy: 0.000_1)
+        XCTAssertEqual(fit.canvasSize.height, viewport.height, accuracy: 0.000_1)
+
+        let zoomed = ImageViewportState(zoom: 2, center: CGPoint(x: 0.5, y: 0.5))
+        let layout = try XCTUnwrap(ImageViewportGeometry.layout(
+            imageSize: image, viewportSize: viewport, rotation: .zero,
+            zoom: zoomed.zoom, canvasScale: scale
+        ))
+        XCTAssertEqual(layout.canvasSize.width, layout.displayedImageSize.width * 1.2, accuracy: 0.000_1)
+        XCTAssertEqual(layout.canvasSize.height, layout.displayedImageSize.height * 1.2, accuracy: 0.000_1)
+
+        let panned = ImageViewportGeometry.pannedState(
+            zoomed, byScrollingDelta: CGPoint(x: 100_000, y: -100_000),
+            imageSize: image, viewportSize: viewport, rotation: .zero, canvasScale: scale
+        )
+        XCTAssertEqual(panned.center.x, 0.8, accuracy: 0.000_001)
+        XCTAssertEqual(panned.center.y, 0.2, accuracy: 0.000_001)
+        let rect = try XCTUnwrap(ImageViewportGeometry.imageRect(
+            imageSize: image, viewportSize: viewport, rotation: .zero,
+            state: panned, canvasScale: scale
+        ))
+        XCTAssertEqual(viewport.width - rect.maxX, rect.width * 0.1, accuracy: 0.000_1)
+        XCTAssertEqual(rect.minY, rect.height * 0.1, accuracy: 0.000_1)
+
+        let pointer = CGPoint(x: 300, y: 200)
+        let point = try XCTUnwrap(ImageViewportGeometry.normalizedPoint(
+            at: pointer, imageSize: image, viewportSize: viewport, rotation: .zero,
+            state: zoomed, canvasScale: scale
+        ))
+        let anchored = ImageViewportGeometry.anchoredState(
+            startingAt: zoomed, zoom: 3, anchor: pointer,
+            imageSize: image, viewportSize: viewport, rotation: .zero, canvasScale: scale
+        )
+        let projected = try XCTUnwrap(ImageViewportGeometry.viewportPoint(
+            for: point, imageSize: image, viewportSize: viewport, rotation: .zero,
+            state: anchored, canvasScale: scale
+        ))
+        XCTAssertEqual(projected.x, pointer.x, accuracy: 0.000_001)
+        XCTAssertEqual(projected.y, pointer.y, accuracy: 0.000_001)
+
+        // Physical fingers moving left/up (negative x/y) should carry the
+        // image with them by default. The viewport center therefore moves in
+        // the positive direction. The reverse preference flips that relation.
+        let fingers = CGPoint(x: -10, y: -20)
+        let follow = CanvasPanDirection.followFingers.centerDelta(forPhysicalFingerDelta: fingers)
+        XCTAssertEqual(follow.x, 10, accuracy: 0.000_001)
+        XCTAssertEqual(follow.y, 20, accuracy: 0.000_001)
+        let reversed = CanvasPanDirection.reverse.centerDelta(forPhysicalFingerDelta: fingers)
+        XCTAssertEqual(reversed.x, -10, accuracy: 0.000_001)
+        XCTAssertEqual(reversed.y, -20, accuracy: 0.000_001)
+    }
+
+    func testUnifiedWindowSizeIsConfigurableIndependentAndScreenConstrained() throws {
+        XCTAssertEqual(ImageWindowSizing.configuredContentSize(width: nil, height: nil),
+                       CGSize(width: 700, height: 480))
+        XCTAssertEqual(ImageWindowSizing.configuredContentSize(width: 1_200, height: 800),
+                       CGSize(width: 1_200, height: 800))
+        XCTAssertEqual(ImageWindowSizing.configuredContentSize(width: -10, height: 100),
+                       CGSize(width: 560, height: 380))
+        XCTAssertEqual(ImageWindowSizing.configuredContentSize(width: 9_000, height: 9_000),
+                       CGSize(width: 4_000, height: 4_000))
+        XCTAssertEqual(ImageWindowSizing.configuredContentSize(width: .nan, height: .infinity),
+                       CGSize(width: 700, height: 480))
+
+        let minimum = CGSize(width: 560, height: 380)
+        let screen = CGSize(width: 900, height: 650)
+        XCTAssertEqual(ImageWindowSizing.unifiedContentSize(
+            preferred: CGSize(width: 1_200, height: 800), minimum: minimum, maximum: screen
+        ), screen)
+        XCTAssertEqual(ImageWindowSizing.unifiedContentSize(
+            preferred: CGSize(width: 4_000, height: 3_000), minimum: minimum, maximum: screen
+        ), screen)
+        XCTAssertEqual(ImageWindowSizing.unifiedContentSize(
+            preferred: CGSize(width: 760, height: 560), minimum: minimum, maximum: screen
+        ), CGSize(width: 760, height: 560))
+        XCTAssertEqual(ImageWindowSizing.unifiedContentSize(
+            preferred: CGSize(width: 100, height: 100), minimum: minimum, maximum: screen
+        ), minimum)
+        XCTAssertEqual(ImageWindowSizing.unifiedContentSize(
+            preferred: CGSize(width: 700, height: 480), minimum: minimum,
+            maximum: CGSize(width: 500, height: 300)
+        ), CGSize(width: 500, height: 300))
+        XCTAssertNil(ImageWindowSizing.unifiedContentSize(
+            preferred: CGSize(width: 700, height: 480), minimum: minimum, maximum: .zero
+        ))
+    }
+
+    func testCrossfadeProgressIsBoundedAndEasesOutOver150Milliseconds() {
+        XCTAssertEqual(ImageTransitionStyle.crossfadeDuration, 0.15, accuracy: 0.000_001)
+        XCTAssertEqual(ImageTransitionStyle.crossfadeProgress(after: -1), 0, accuracy: 0.000_001)
+        XCTAssertEqual(ImageTransitionStyle.crossfadeProgress(after: 0), 0, accuracy: 0.000_001)
+        XCTAssertEqual(ImageTransitionStyle.crossfadeProgress(after: 0.075), 0.75, accuracy: 0.000_001)
+        XCTAssertEqual(ImageTransitionStyle.crossfadeProgress(after: 0.15), 1, accuracy: 0.000_001)
+        XCTAssertEqual(ImageTransitionStyle.crossfadeProgress(after: 1), 1, accuracy: 0.000_001)
+        XCTAssertEqual(ImageTransitionStyle.crossfadeProgress(after: .infinity), 1, accuracy: 0.000_001)
+        XCTAssertEqual(ImageTransitionStyle.crossfadeProgress(after: .nan), 0, accuracy: 0.000_001)
+    }
+
+    // MARK: - Trackpad browsing recognizer
+
+    func testTrackpadHorizontalSwipeTriggersExactlyOnceAfterThreshold() {
+        var recognizer = TrackpadNavigationRecognizer()
+        func sample(_ dx: CGFloat, _ dy: CGFloat,
+                    _ phase: TrackpadNavigationRecognizer.Phase,
+                    precise: Bool = true) -> TrackpadNavigationRecognizer.Sample {
+            .init(deltaX: dx, deltaY: dy, phase: phase, hasPreciseDeltas: precise)
+        }
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertNil(recognizer.consume(sample(-18, -2, .changed)))
+        XCTAssertEqual(recognizer.consume(sample(-16, -1, .changed)), .next)
+        recognizer.interruptUntilNextGesture()
+        XCTAssertNil(recognizer.consume(sample(-120, -2, .changed)))
+        XCTAssertNil(recognizer.consume(sample(-80, 0, .momentum)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .ended)))
+
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertEqual(recognizer.consume(sample(31, 1, .changed)), .previous)
+        XCTAssertNil(recognizer.consume(sample(150, 0, .changed)))
+    }
+
+    func testPreferredVerticalSwipeAdvancesUpAndGoesBackDown() {
+        var recognizer = TrackpadNavigationRecognizer()
+        recognizer.setPreferredAxis(.vertical)
+        func sample(_ dx: CGFloat, _ dy: CGFloat,
+                    _ phase: TrackpadNavigationRecognizer.Phase,
+                    precise: Bool = true) -> TrackpadNavigationRecognizer.Sample {
+            .init(deltaX: dx, deltaY: dy, phase: phase, hasPreciseDeltas: precise)
+        }
+
+        // Physical finger deltas: up is negative y, down is positive y.
+        XCTAssertNil(recognizer.consume(sample(-2, -18, .changed)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertNil(recognizer.consume(sample(-2, -18, .changed)))
+        XCTAssertEqual(recognizer.consume(sample(-2, -14, .changed)), .next)
+        recognizer.interruptUntilNextGesture()
+        XCTAssertNil(recognizer.consume(sample(0, -120, .changed)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .ended)))
+
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertEqual(recognizer.consume(sample(1, 31, .changed)), .previous)
+        XCTAssertNil(recognizer.consume(sample(0, 150, .changed)))
+
+        // Horizontal travel alone is not the selected navigation gesture.
+        XCTAssertNil(recognizer.consume(sample(0, 0, .ended)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertNil(recognizer.consume(sample(-200, 1, .changed)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .ended)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertNil(recognizer.consume(sample(200, 1, .changed)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .ended)))
+    }
+
+    func testTrackpadRecognizerRejectsShortDiagonalVerticalAndWheelGestures() {
+        var recognizer = TrackpadNavigationRecognizer()
+        func sample(_ dx: CGFloat, _ dy: CGFloat,
+                    _ phase: TrackpadNavigationRecognizer.Phase,
+                    precise: Bool = true) -> TrackpadNavigationRecognizer.Sample {
+            .init(deltaX: dx, deltaY: dy, phase: phase, hasPreciseDeltas: precise)
+        }
+
+        // A short swipe that ends below the navigation threshold stays put.
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertNil(recognizer.consume(sample(18, 0, .changed)))
+        XCTAssertNil(recognizer.consume(sample(10, 0, .ended)))
+        // Reversing within one gesture does not accumulate into an opposite switch.
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertNil(recognizer.consume(sample(-18, 0, .changed)))
+        XCTAssertNil(recognizer.consume(sample(25, 0, .changed)))
+        XCTAssertNil(recognizer.consume(sample(8, 0, .ended)))
+
+        // Once the initial direction is vertical, later horizontal movement
+        // within that same gesture cannot become a file switch.
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertNil(recognizer.consume(sample(2, 18, .changed)))
+        XCTAssertNil(recognizer.consume(sample(200, 4, .changed)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .ended)))
+
+        // A diagonal opening is deliberately treated as vertical.
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertNil(recognizer.consume(sample(18, 16, .changed)))
+        XCTAssertNil(recognizer.consume(sample(100, 0, .changed)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .ended)))
+
+        // Non-precise wheel devices never browse by swipe.
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began, precise: false)))
+        XCTAssertNil(recognizer.consume(sample(100, 0, .changed, precise: false)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .ended, precise: false)))
+    }
+
+    func testTrackpadCancellationAndMomentumCannotSwitchImages() {
+        var recognizer = TrackpadNavigationRecognizer()
+        func sample(_ dx: CGFloat, _ dy: CGFloat,
+                    _ phase: TrackpadNavigationRecognizer.Phase,
+                    precise: Bool = true) -> TrackpadNavigationRecognizer.Sample {
+            .init(deltaX: dx, deltaY: dy, phase: phase, hasPreciseDeltas: precise)
+        }
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertNil(recognizer.consume(sample(20, 0, .changed)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .cancelled)))
+        XCTAssertNil(recognizer.consume(sample(200, 0, .momentum)))
+
+        XCTAssertNil(recognizer.consume(sample(0, 0, .began)))
+        XCTAssertNil(recognizer.consume(sample(-15, 0, .changed)))
+        XCTAssertNil(recognizer.consume(sample(80, 0, .momentum)))
+        XCTAssertNil(recognizer.consume(sample(80, 0, .momentum)))
+        XCTAssertNil(recognizer.consume(sample(0, 0, .ended)))
+    }
+
+    @MainActor
+    func testBoundaryNavigationShowsTransientFirstAndLastImageFeedback() async throws {
+        let first = directory.appendingPathComponent("first.png")
+        let second = directory.appendingPathComponent("second.png")
+        try makePNG(at: first, width: 96, height: 64)
+        try makePNG(at: second, width: 96, height: 64)
+        let store = ImageBrowserStore(navigationNoticeDuration: 0.06)
+        store.open(url: first)
+        try await Self.waitForScan(store)
+        let chinese = L10n(language: .chinese)
+
+        XCTAssertFalse(store.hasPrevious)
+        store.previous()
+        XCTAssertEqual(store.selectedURL, first.standardizedFileURL.resolvingSymlinksInPath())
+        XCTAssertEqual(store.navigationBoundaryNotice, .firstImage)
+        XCTAssertEqual(chinese.text(ImageBrowserStatus.firstImage.rawValue), "已经是第一张了！")
+        XCTAssertNil(store.displayStatusMessage(chinese))
+
+        store.next()
+        XCTAssertEqual(store.selectedURL, second.standardizedFileURL.resolvingSymlinksInPath())
+        XCTAssertNil(store.navigationBoundaryNotice)
+        XCTAssertFalse(store.hasNext)
+        store.next()
+        XCTAssertEqual(store.selectedURL, second.standardizedFileURL.resolvingSymlinksInPath())
+        XCTAssertEqual(store.navigationBoundaryNotice, .lastImage)
+        XCTAssertEqual(chinese.text(ImageBrowserStatus.lastImage.rawValue), "已经是最后一张了！")
+        XCTAssertEqual(L10n(language: .english).text(ImageBrowserStatus.lastImage.rawValue),
+                       "Already at the last image!")
+        XCTAssertNil(store.displayStatusMessage(chinese))
+
+        try await Task.sleep(nanoseconds: 120_000_000)
+        XCTAssertNil(store.navigationBoundaryNotice)
+        XCTAssertNil(store.displayStatusMessage(chinese))
+
+        store.previous()
+        XCTAssertEqual(store.selectedURL, first.standardizedFileURL.resolvingSymlinksInPath())
+        store.previous()
+        XCTAssertEqual(store.navigationBoundaryNotice, .firstImage)
+    }
+
     private func metadataDirectory(_ tags: [(UInt16, UInt16, UInt32, UInt32)]) -> Data {
         var data = metadataLittleEndian(UInt16(tags.count))
         for (id, type, count, value) in tags {
@@ -3646,7 +4106,7 @@ final class LumaViewCoreTests: XCTestCase {
 }
 
 private class UpdateFallbackURLProtocol: URLProtocol {
-    class var resultURL: URL { URL(string: "https://github.com/ixiehao/LumaView/releases/tag/v1.3.2")! }
+    class var resultURL: URL { URL(string: "https://github.com/emotionalKode/LumaView2/releases/tag/v1.3.2")! }
     class var apiBody: Data? { nil }
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -3684,7 +4144,7 @@ private final class UpdateCheckURLProtocol: URLProtocol {
     override func startLoading() {
         Self.counter.increment()
 
-        let body = Data(#"{"tag_name":"v1.2.1","html_url":"https://github.com/ixiehao/LumaView/releases/tag/v1.2.1","draft":false,"prerelease":false}"#.utf8)
+        let body = Data(#"{"tag_name":"v1.2.1","html_url":"https://github.com/emotionalKode/LumaView2/releases/tag/v1.2.1","draft":false,"prerelease":false}"#.utf8)
         let response = HTTPURLResponse(
             url: request.url!,
             statusCode: request.url?.path == "/fail" ? 503 : 200,

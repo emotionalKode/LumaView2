@@ -75,12 +75,12 @@ enum MainMenuLocalization {
         (["Show Tab Bar", "显示标签页栏", "タブバーを表示"], "system.item.showTabBar"),
         (["Hide Tab Bar", "隐藏标签页栏", "タブバーを非表示"], "system.item.hideTabBar"),
         (["Show All Tabs", "显示所有标签页", "すべてのタブを表示"], "system.item.showAllTabs"),
-        (["About LumaView", "关于 LumaView", "LumaViewについて"], "system.item.about"),
+        (["About LumaView2", "关于 LumaView2", "LumaView2について", "About LumaView"], "system.item.about"),
         (["Services", "服务", "サービス"], "system.item.services"),
-        (["Hide LumaView", "隐藏 LumaView", "LumaViewを隠す"], "system.item.hideApp"),
+        (["Hide LumaView2", "隐藏 LumaView2", "LumaView2を隠す", "Hide LumaView"], "system.item.hideApp"),
         (["Hide Others", "隐藏其他", "ほかを隠す"], "system.item.hideOthers"),
         (["Show All", "显示全部", "すべてを表示"], "system.item.showAll"),
-        (["Quit LumaView", "退出 LumaView", "LumaViewを終了"], "system.item.quit"),
+        (["Quit LumaView2", "退出 LumaView2", "LumaView2を終了", "Quit LumaView"], "system.item.quit"),
         (["Close", "关闭", "閉じる"], "system.item.close"),
         (["Save", "存储", "保存"], "system.item.save"),
         (["Duplicate", "复制", "複製"], "system.item.duplicate"),
@@ -106,7 +106,7 @@ enum MainMenuLocalization {
         (["Minimize", "最小化", "しまう"], "system.item.minimize"),
         (["Zoom", "缩放", "拡大/縮小"], "system.item.zoom"),
         (["Bring All to Front", "全部置于最前", "すべてを手前に移動"], "system.item.bringAllToFront"),
-        (["LumaView Help", "LumaView 帮助", "LumaViewヘルプ"], "system.item.help")
+        (["LumaView2 Help", "LumaView2 帮助", "LumaView2ヘルプ", "LumaView Help"], "system.item.help")
     ]
 
     static func applyToMainMenu(_ l: L10n) {
@@ -520,6 +520,49 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
 /// aspect-shaped windows. Long screenshots and panoramas get enough room for
 /// the toolbar and for panning after zooming in.
 enum ImageWindowSizing {
+    static let defaultUnifiedContentSize = CGSize(
+        width: CGFloat(CanvasPreferenceKey.defaultWindowContentWidth),
+        height: CGFloat(CanvasPreferenceKey.defaultWindowContentHeight)
+    )
+
+    /// Sanitizes the user's unified-window preference. Missing or invalid
+    /// values use the authored default; valid values are rounded to points and
+    /// kept inside the supported range before screen bounds are considered.
+    static func configuredContentSize(width: CGFloat?, height: CGFloat?) -> CGSize {
+        func value(_ candidate: CGFloat?, fallback: Int, minimum: Int) -> CGFloat {
+            guard let candidate, candidate.isFinite else { return CGFloat(fallback) }
+            return min(max(candidate.rounded(),
+                           CGFloat(minimum)),
+                       CGFloat(CanvasPreferenceKey.maximumWindowContentDimension))
+        }
+        return CGSize(
+            width: value(width, fallback: CanvasPreferenceKey.defaultWindowContentWidth,
+                         minimum: CanvasPreferenceKey.minimumWindowContentWidth),
+            height: value(height, fallback: CanvasPreferenceKey.defaultWindowContentHeight,
+                          minimum: CanvasPreferenceKey.minimumWindowContentHeight)
+        )
+    }
+
+    /// Fits the configured width and height independently into the current
+    /// screen. Unlike image-led sizing, the window shape never depends on the
+    /// selected image or its orientation.
+    static func unifiedContentSize(
+        preferred: CGSize,
+        minimum: CGSize,
+        maximum: CGSize
+    ) -> CGSize? {
+        guard preferred.width > 0, preferred.height > 0,
+              preferred.width.isFinite, preferred.height.isFinite,
+              maximum.width > 0, maximum.height > 0,
+              maximum.width.isFinite, maximum.height.isFinite else { return nil }
+        let effectiveMinimumWidth = min(minimum.width, maximum.width)
+        let effectiveMinimumHeight = min(minimum.height, maximum.height)
+        return CGSize(
+            width: min(max(preferred.width, effectiveMinimumWidth), maximum.width).rounded(),
+            height: min(max(preferred.height, effectiveMinimumHeight), maximum.height).rounded()
+        )
+    }
+
     /// The AppKit window must use the same discrete state as the canvas.  This
     /// bridge deliberately treats the viewer as a right-angle viewer rather
     /// than reintroducing trigonometry in the window layer.
@@ -876,6 +919,7 @@ final class LumaViewWindowRegistry: ObservableObject {
     func applyWindowPreferences(localization: L10n, appearance: AppAppearance) {
         controllers.values.forEach {
             $0.applyWindowPreferences(localization: localization, appearance: appearance)
+            $0.applyConfiguredUnifiedWindowIfNeeded()
         }
     }
 
@@ -1059,14 +1103,14 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
 
     private var browserChangeObserver: AnyCancellable?
     private var informationGenerationObserver: AnyCancellable?
-    private var quarterTurnObserver: AnyCancellable?
     private var informationPopover: NSPopover?
     private var informationPopoverUsesContentAnchor = false
     private(set) var informationOperation: Operation?
-    /// The selection whose image-led window size was last applied.
-    private var sizedDocumentURL: URL?
-    private var sizedDocumentOrientation: Bool?
-    private var sizedDocumentPixelSize: CGSize?
+    /// The unified preference already applied to this window. Comparing the
+    /// values, instead of every defaults notification, preserves manual edge
+    /// resizing when unrelated preferences change.
+    private var appliedUnifiedWindowWidth: CGFloat = 0
+    private var appliedUnifiedWindowHeight: CGFloat = 0
     private var presentedSelectionGeneration: Int?
     private var isFullScreenTransitionInProgress = false
     private let authoredMinimumContentSize = NSSize(width: 560, height: 380)
@@ -1074,9 +1118,9 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
     init(documentURL: URL?, updateChecker: UpdateChecker) {
         self.documentURL = documentURL
 
-        let contentSize = NSSize(width: 700, height: 480)
+        let initialContentSize = ImageWindowSizing.defaultUnifiedContentSize
         let window = LumaDocumentWindow(
-            contentRect: NSRect(origin: .zero, size: contentSize),
+            contentRect: NSRect(origin: .zero, size: initialContentSize),
             // The image canvas must begin below the unified toolbar. With
             // fullSizeContentView, AppKit counts the titlebar in contentRect
             // while SwiftUI excludes it from its drawable area, producing
@@ -1113,8 +1157,18 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         )
         // Assigning a custom toolbar can make AppKit query SwiftUI's temporary
         // fitting size (which is near zero before the canvas is laid out). Reset
-        // the authored welcome size after toolbar assembly so a cold launch can
-        // never collapse into a narrow vertical window.
+        // to the configured unified size after toolbar assembly so a cold
+        // launch can never collapse into a narrow vertical window.
+        let contentSize = Self.configuredUnifiedContentSize(for: window)
+        appliedUnifiedWindowWidth = contentSize.width
+        appliedUnifiedWindowHeight = contentSize.height
+        let initialMinimumContentSize = CGSize(
+            width: min(authoredMinimumContentSize.width, contentSize.width),
+            height: min(authoredMinimumContentSize.height, contentSize.height)
+        )
+        window.minSize = window.frameRect(
+            forContentRect: NSRect(origin: .zero, size: initialMinimumContentSize)
+        ).size
         window.setContentSize(contentSize)
         window.center()
 
@@ -1131,17 +1185,6 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         // briefly report a different URL and dismiss valid information.
         informationGenerationObserver = browser.$selectionGeneration.dropFirst()
             .sink { [weak self] _ in self?.dismissInformationPopover() }
-        quarterTurnObserver = browser.$quarterTurn
-            .removeDuplicates()
-            .dropFirst()
-            .sink { [weak self] quarterTurn in
-                guard let self,
-                      self.presentedSelectionGeneration == self.browser.selectionGeneration,
-                      let pixelSize = self.browser.originalPixelSize,
-                      let selectedURL = self.browser.selectedURL else { return }
-                self.applyDocumentSize(for: pixelSize, documentURL: selectedURL, quarterTurn: quarterTurn)
-            }
-
         if let documentURL {
             browser.openPrepared(.file(documentURL))
         }
@@ -1170,7 +1213,6 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
     func adopt(documentURL: URL) {
         guard canBecomeDocumentWindow else { return }
         self.documentURL = documentURL
-        sizedDocumentURL = nil
         browser.openPrepared(.file(documentURL))
     }
 
@@ -1204,6 +1246,14 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
             guard browser.hasMultiplePDFPages else { return false }
             // Consume boundary page presses to prevent accidental canvas pans.
             if canPerform(command) { perform(command, localization: localization) }
+            return true
+        }
+        if command == .previous || command == .next,
+           !canPerform(command), browser.selectedURL != nil, !browser.isScanning {
+            // Arrows and toolbar shortcuts reach the same boundary feedback as
+            // a trackpad sweep. The store keeps the selection unchanged and
+            // publishes the transient first/last-image notice.
+            if command == .previous { browser.previous() } else { browser.next() }
             return true
         }
         guard canPerform(command) else { return false }
@@ -1349,16 +1399,13 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
     func windowDidExitFullScreen(_ notification: Notification) {
         finishFullScreenTransition()
         // AppKit can still restore its saved frame while delivering this
-        // notification. Refit on the next main-queue turn, using the current
-        // image and rotation in case the selection changed during the exit.
+        // notification. Apply a unified-size preference changed during full
+        // screen only after restoration; otherwise preserve the restored size.
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.window, window.isVisible,
-                  !self.isFullScreenTransitionInProgress, !window.styleMask.contains(.fullScreen),
-                  self.presentedSelectionGeneration == self.browser.selectionGeneration,
-                  let pixelSize = self.browser.originalPixelSize,
-                  let selectedURL = self.browser.selectedURL else { return }
-            self.sizedDocumentURL = nil
-            self.applyDocumentSize(for: pixelSize, documentURL: selectedURL, quarterTurn: self.browser.quarterTurn)
+                  !self.isFullScreenTransitionInProgress,
+                  !window.styleMask.contains(.fullScreen) else { return }
+            self.applyConfiguredUnifiedWindowIfNeeded()
         }
     }
 
@@ -1674,49 +1721,29 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
     private func fitPresentedSelection(_ request: ImageRenderRequest) {
         guard request.selectionGeneration == browser.selectionGeneration,
               request.selectionGeneration != presentedSelectionGeneration,
-              request.url == browser.selectedURL, let url = request.url else { return }
+              request.url == browser.selectedURL else { return }
         presentedSelectionGeneration = request.selectionGeneration
-        guard let size = browser.originalPixelSize else { return }
-        // Let AppKit repaint with the new SwiftUI frame instead of explicitly
-        // displaying the resized window while it still has the outgoing pixels.
-        applyDocumentSize(for: size, documentURL: url, quarterTurn: browser.quarterTurn, display: false)
+        // Image-led window sizing is deliberately gone: landscape, portrait,
+        // PDF pages and animated frames all keep the current window geometry.
+        // This only applies a preference changed while the window was hidden.
+        applyConfiguredUnifiedWindowIfNeeded()
     }
 
-    private func applyDocumentSize(
-        for imagePixelSize: CGSize,
-        documentURL: URL,
-        quarterTurn: QuarterTurn,
-        display: Bool = true
-    ) {
-        // Use the rotated image to choose the initial frame. The canvas fits
-        // the image again when the user resizes the window on either axis.
-        let orientation = ImageWindowSizing.orientationKey(for: quarterTurn)
-        guard sizedDocumentURL != documentURL || sizedDocumentOrientation != orientation
-                || sizedDocumentPixelSize != imagePixelSize,
-              let window,
-              !window.styleMask.contains(.fullScreen),
-              let screen = window.screen ?? NSScreen.main,
-              let displayedPixelSize = ImageWindowSizing.displayedPixelSize(
-                  for: imagePixelSize,
-                  quarterTurn: quarterTurn
-              ) else { return }
+    /// Applies a changed unified-window preference to this document. Manual
+    /// resizing does not alter `appliedUnifiedWindow*`, so unrelated defaults
+    /// notifications and later image switches leave a person's chosen size
+    /// alone. Only a new configured width/height changes the frame.
+    func applyConfiguredUnifiedWindowIfNeeded() {
+        guard let window, !window.styleMask.contains(.fullScreen) else { return }
+        let contentSize = Self.configuredUnifiedContentSize(for: window)
+        guard abs(contentSize.width - appliedUnifiedWindowWidth) > 0.5
+                || abs(contentSize.height - appliedUnifiedWindowHeight) > 0.5 else { return }
+        applyUnifiedWindowContentSize(contentSize)
+    }
 
-        // Leave a modest safe margin around the frame, then convert that frame
-        // to the exact content area available to SwiftUI's canvas. The toolbar
-        // is AppKit chrome and must not be mixed into image geometry.
-        let maximumFrame = screen.visibleFrame.insetBy(dx: 48, dy: 48)
-        let maximumContentSize = window.contentRect(forFrameRect: maximumFrame).size
-        guard let preferredContentSize = ImageWindowSizing.initialContentSize(
-            for: displayedPixelSize,
-            maximumContentSize: maximumContentSize
-        ), let contentSize = ImageWindowSizing.usableContentSize(
-            preferred: preferredContentSize,
-            minimum: authoredMinimumContentSize,
-            maximum: maximumContentSize
-        ) else { return }
-
-        // Regular portraits can open narrower than the welcome window.
-        // Respect that initial size while allowing independent edge dragging.
+    private func applyUnifiedWindowContentSize(_ contentSize: CGSize) {
+        guard let window, let screen = window.screen ?? NSScreen.main,
+              !window.styleMask.contains(.fullScreen) else { return }
         let minimumContentSize = CGSize(
             width: min(authoredMinimumContentSize.width, contentSize.width),
             height: min(authoredMinimumContentSize.height, contentSize.height)
@@ -1734,17 +1761,39 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
             centeredAt: center,
             constrainedTo: screen.visibleFrame
         )
-        sizedDocumentURL = documentURL
-        sizedDocumentOrientation = orientation
-        sizedDocumentPixelSize = imagePixelSize
+        appliedUnifiedWindowWidth = contentSize.width
+        appliedUnifiedWindowHeight = contentSize.height
 
-        // Relax the old minimum before shrinking. Apply a stricter minimum
-        // after fitting so it cannot resize the outgoing window on its own.
+        // Relax the previous minimum before shrinking so AppKit does not
+        // enlarge or offset the requested unified content area.
         let previousMinimum = window.minSize
         window.minSize = CGSize(width: min(previousMinimum.width, minimumFrameSize.width),
                                 height: min(previousMinimum.height, minimumFrameSize.height))
-        if frame != window.frame { window.setFrame(frame, display: display, animate: false) }
+        if frame != window.frame { window.setFrame(frame, display: true, animate: false) }
         window.minSize = minimumFrameSize
+    }
+
+    private static func configuredUnifiedContentSize(for window: NSWindow) -> CGSize {
+        let defaults = UserDefaults.standard
+        func storedValue(_ key: String) -> CGFloat? {
+            (defaults.object(forKey: key) as? NSNumber).map { CGFloat($0.doubleValue) }
+        }
+        let preferred = ImageWindowSizing.configuredContentSize(
+            width: storedValue(CanvasPreferenceKey.windowContentWidth),
+            height: storedValue(CanvasPreferenceKey.windowContentHeight)
+        )
+        guard let screen = window.screen ?? NSScreen.main else { return preferred }
+        let maximumFrame = screen.visibleFrame.insetBy(dx: 48, dy: 48)
+        let maximumContentSize = window.contentRect(forFrameRect: maximumFrame).size
+        let minimumContentSize = CGSize(
+            width: CGFloat(CanvasPreferenceKey.minimumWindowContentWidth),
+            height: CGFloat(CanvasPreferenceKey.minimumWindowContentHeight)
+        )
+        return ImageWindowSizing.unifiedContentSize(
+            preferred: preferred,
+            minimum: minimumContentSize,
+            maximum: maximumContentSize
+        ) ?? preferred
     }
 
     private static var currentLocalization: L10n {
@@ -1778,7 +1827,7 @@ private final class LumaBrandTitlebarView: NSView {
         mark.translatesAutoresizingMaskIntoConstraints = false
         addSubview(mark)
 
-        let title = NSTextField(labelWithString: "LumaView")
+        let title = NSTextField(labelWithString: "LumaView2")
         title.font = .systemFont(ofSize: 14, weight: .semibold)
         title.textColor = .labelColor
         title.isBezeled = false
@@ -1803,7 +1852,7 @@ private final class LumaBrandTitlebarView: NSView {
         ])
 
         setAccessibilityElement(true)
-        setAccessibilityLabel("LumaView")
+        setAccessibilityLabel("LumaView2")
     }
 
     required init?(coder: NSCoder) { nil }

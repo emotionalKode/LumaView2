@@ -1,4 +1,4 @@
-"settings.title" = "Ajustes de LumaView";
+"settings.title" = "Ajustes de LumaView2";
 "app.appearance" = "Aspecto";
 "app.language" = "Idioma";
 "language.automatic" = "Automático";
@@ -7,8 +7,29 @@
 "settings.interface" = "Interfaz";
 "settings.updates" = "Actualizaciones";
 "settings.currentVersion" = "Versión actual";
+"settings.panDirection" = "Dirección de desplazamiento al ampliar";
+"pan.followFingers" = "Seguir los dedos";
+"pan.reverse" = "Invertir";
+"settings.navigationGesture" = "Cambiar de imagen con";
+"navigation.vertical" = "Deslizamiento vertical";
+"navigation.horizontal" = "Deslizamiento horizontal";
+"settings.imageTransition" = "Transición entre imágenes";
+"transition.crossfade" = "Fundido suave";
+"transition.none" = "Ninguna";
+"settings.about" = "Acerca de";
+"settings.about.intro" = "LumaView2 es un visor de imágenes de código abierto mantenido de forma independiente, centrado en una experiencia ligera y cuidada para el trackpad de MacBook. Es un proyecto derivado independiente y no una versión oficial del proyecto original.";
+"settings.about.story" = "El LumaView original fue creado por ixiehao. Para que la navegación con dos dedos, el zoom con gesto de pinza y la exploración continua resultaran más naturales, emotionalKode creó un fork del proyecto y añadió zoom anclado al puntero, controles gestuales configurables, un tamaño de ventana unificado, margen de lienzo, avisos al llegar a la primera o última imagen y transiciones de fundido.";
+"settings.about.credits" = "LumaView2 se basa en ixiehao/LumaView y se distribuye bajo la licencia MIT. emotionalKode es responsable de los requisitos, las decisiones de diseño y las pruebas en dispositivos reales. Durante el desarrollo se utilizaron asistentes de programación con IA.";
+"about.upstream" = "LumaView original";
+"about.upstreamAuthor" = "Autor original ixiehao";
+"about.mitLicense" = "MIT License";
+"settings.canvasPadding" = "Lienzo mayor que la imagen";
+"settings.canvasPaddingHelp" = "El lienzo es un %d %% mayor que la imagen. El espacio adicional se reparte de forma uniforme alrededor.";
+"settings.windowSize" = "Tamaño de ventana predeterminado";
+"settings.windowSizeUnit" = "pt";
+"settings.windowSizeHelp" = "Arrastra el control para cambiar el ancho y el alto a la vez manteniendo la proporción actual. También puedes escribir dimensiones exactas abajo; los tamaños que superan la pantalla se ajustan automáticamente.";
 "settings.updatePrivacy" = "Busca nuevas versiones en GitHub.";
-"about.menu" = "Acerca de LumaView";
+"about.menu" = "Acerca de LumaView2";
 "about.description" = "Explora, amplía y compara imágenes en tu Mac.";
 "about.developer" = "Desarrollador";
 "about.website" = "Sitio oficial";
@@ -20,14 +41,14 @@
 "about.copyVersion" = "Copiar versión";
 "about.versionCopied" = "Copiada";
 "about.licenseUnavailable" = "El texto de la licencia incluida no está disponible.";
-"about.project" = "LumaView en GitHub";
+"about.project" = "LumaView2 en GitHub";
 "about.feedback" = "Informar de un problema en GitHub";
-"update.available" = "LumaView %@ está disponible.";
+"update.available" = "LumaView2 %@ está disponible.";
 "update.menu.available" = "Ver la versión %@";
 "update.menu.check" = "Buscar actualizaciones…";
 "update.check.title" = "Actualización de software";
-"update.check.upToDate" = "Estás usando la última versión de LumaView.";
-"update.check.unavailable" = "LumaView no ha podido buscar actualizaciones. Inténtalo de nuevo más tarde.";
+"update.check.upToDate" = "Estás usando la última versión de LumaView2.";
+"update.check.unavailable" = "LumaView2 no ha podido buscar actualizaciones. Inténtalo de nuevo más tarde.";
 "button.ok" = "Aceptar";
 "menu.browse" = "Navegación";
 "menu.image" = "Imagen";
@@ -48,6 +69,8 @@
 "error.noPrintSelection" = "No hay ninguna imagen seleccionada para imprimir.";
 "error.printPreparation" = "No se ha podido preparar esta imagen para imprimirla.";
 "status.preparingPrint" = "Preparando la imagen para imprimir…";
+"status.firstImage" = "¡Ya estás en la primera imagen!";
+"status.lastImage" = "¡Ya estás en la última imagen!";
 "toolbar.previous" = "Imagen anterior (←)";
 "toolbar.next" = "Imagen siguiente (→)";
 "toolbar.zoomOut" = "Alejar";
@@ -82,12 +105,12 @@
 "metadata.focalLength" = "Distancia focal";
 "metadata.shutterCount" = "Disparos del obturador";
 "metadata.noExif" = "Esta imagen no contiene metadatos EXIF.";
-"system.item.about" = "Acerca de LumaView";
+"system.item.about" = "Acerca de LumaView2";
 "system.item.services" = "Servicios";
-"system.item.hideApp" = "Ocultar LumaView";
+"system.item.hideApp" = "Ocultar LumaView2";
 "system.item.hideOthers" = "Ocultar otros";
 "system.item.showAll" = "Mostrar todo";
-"system.item.quit" = "Salir de LumaView";
+"system.item.quit" = "Salir de LumaView2";
 "system.item.close" = "Cerrar";
 "system.item.save" = "Guardar";
 "system.item.duplicate" = "Duplicar";
@@ -113,7 +136,7 @@
 "system.item.minimize" = "Minimizar";
 "system.item.zoom" = "Zoom";
 "system.item.bringAllToFront" = "Traer todo al frente";
-"system.item.help" = "Ayuda de LumaView";
+"system.item.help" = "Ayuda de LumaView2";
 "system.item.settings" = "Ajustes…";
 "system.item.showTabBar" = "Mostrar barra de pestañas";
 "system.item.hideTabBar" = "Ocultar barra de pestañas";
@@ -128,7 +151,7 @@
 "metadata.pageSize" = "Tamaño de página";
 "settings.general" = "General";
 "settings.defaultApplications" = "Aplicaciones por omisión";
-"defaults.description" = "Elige los formatos de archivo que LumaView abrirá por omisión.";
+"defaults.description" = "Elige los formatos de archivo que LumaView2 abrirá por omisión.";
 "defaults.format" = "Formato";
 "defaults.extensions" = "Extensiones";
 "defaults.currentApplication" = "Aplicación actual";
@@ -136,7 +159,7 @@
 "defaults.selectImages" = "Elegir imágenes";
 "defaults.clear" = "Borrar selección";
 "defaults.apply" = "Usar por omisión";
-"defaults.installFirst" = "Mueve LumaView a Aplicaciones antes de configurarla como aplicación por omisión.";
+"defaults.installFirst" = "Mueve LumaView2 a Aplicaciones antes de configurarla como aplicación por omisión.";
 "defaults.applied" = "Se han actualizado %d formatos.";
 "defaults.failed" = "No se pudo cambiar: %@. Inténtalo de nuevo o usa Obtener información en Finder.";
 "defaults.cancelled" = "Cancelado. Se conservan los cambios ya realizados.";
@@ -170,9 +193,9 @@
 
 "button.downloadAndQuit" = "Descargar y salir";
 
-"update.quitHint" = "Abre la página de descarga y después cierra LumaView y todas las ventanas de visualización. Sustituye la app solo cuando se haya cerrado.";
+"update.quitHint" = "Abre la página de descarga y después cierra LumaView2 y todas las ventanas de visualización. Sustituye la app solo cuando se haya cerrado.";
 
-"update.downloadUnavailable" = "No se ha podido abrir la página de descarga. LumaView seguirá abierto. Vuelve a intentarlo.";
+"update.downloadUnavailable" = "No se ha podido abrir la página de descarga. LumaView2 seguirá abierto. Vuelve a intentarlo.";
 "language.followSystem" = "Seguir el sistema";
 
 "menu.openNewWindowsTitle" = "Abrir en ventanas nuevas";

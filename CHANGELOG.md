@@ -4,6 +4,39 @@ All notable user-facing changes are recorded here. Version numbers follow
 `MAJOR.MINOR.PATCH`; a release tag must be `vX.Y.Z` and match the app's
 marketing version.
 
+## Fork changes — based on upstream `9f97124`
+
+This fork adds configurable trackpad gestures, pointer-anchored pinch zoom,
+canvas buffering, unified window sizing, transient first/last-image feedback,
+and a 150 ms crossfade transition. The complete inventory, defaults, storage
+keys, affected files, and verification status are recorded in
+[FORK_CHANGES.md](FORK_CHANGES.md).
+
+原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
+[FORK_CHANGES.md](FORK_CHANGES.md)。
+
+## LumaView2 1.0.0 Preview 1 — 2026-12-31
+
+This is the first unsigned Apple Silicon developer preview of the fork. It is
+not notarized by Apple and is not an official LumaView release.
+
+- Add pointer-anchored pinch zoom, zoomed two-finger panning, configurable pan
+  direction and configurable horizontal/vertical swipe navigation.
+- Add a 20% configurable canvas buffer, unified adjustable window sizing, and
+  centered first/last-image feedback.
+- Add a 150 ms crossfade image transition with a disable option and Reduce
+  Motion support.
+- Add an About tab in Settings with the project origin, independent fork
+  boundary, author and AI-assistance disclosure, and links to the Fork,
+  upstream project, original author, and MIT License.
+- Publish under the independent `LumaView2` identity and Fork update links.
+
+这是本 Fork 的首个未公证 Apple Silicon 开发预览版，不是官方 LumaView 正式版本。
+新增鼠标锚定捏合缩放、放大后双指平移、可配置切图方向与轴向、20% 可配置画布
+缓冲、统一可调窗口、居中首尾提示以及 150ms 淡入淡出切换动画。设置中新增“关于”
+分页，用产品口吻说明项目来龙去脉、独立衍生的非官方边界、作者与 AI 协助披露，
+并提供 Fork、上游、原作者及 MIT License 链接。
+
 ## 2.0.1 — 2026-12-29
 
 ### English

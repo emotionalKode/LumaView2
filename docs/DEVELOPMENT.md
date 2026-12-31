@@ -49,6 +49,102 @@ Run checks proportional to the change. Website-only and documentation-only chang
 
 Follow [QA](QA.md) for browsing, unsupported files, large images, navigation and language changes. Decode/navigation changes need real authorized image samples in addition to synthetic tests. Keep rotation, navigation and asynchronous image results tied to current state; cancellation must not allow an old result to replace a newer selection.
 
+## Document window sizing
+
+Document windows use one configured content size instead of changing shape
+with each image. `luma.unifiedWindowContentWidth` and
+`luma.unifiedWindowContentHeight` default to 700 × 480 points and accept
+560–4000 and 380–4000 points respectively. The controller fits the requested
+size to the current screen's visible frame while preserving the independent
+width and height.
+
+Settings presents an overall-size slider from 560–1600 points of width in
+20-point steps. Moving it scales height proportionally to the current stored
+width/height ratio. The exact width and height fields remain beneath it for
+independent adjustments or values beyond the slider's common-use range.
+
+Selecting another file, loading an animated frame, changing a PDF page or
+rotating never calls `setFrame`. Manual edge resizing is likewise preserved
+across navigation. A defaults notification resizes a window only when the
+stored width/height pair differs from the last configured pair applied to that
+controller, so unrelated preference changes cannot overwrite a manual size.
+Existing document windows update when the unified size preference changes.
+`ImageWindowSizing.configuredContentSize` and `unifiedContentSize` contain the
+pure sanitizing and screen-clamping rules used by both initial construction and
+live updates.
+
+## Trackpad canvas
+
+`InteractiveImageView` is an AppKit canvas behind the SwiftUI status, loading
+and information layers. It draws the presented bitmap from an explicit
+normalized viewport (`zoom` plus the image point at the viewport center).
+`CanvasInteraction.swift` contains the pure viewport geometry and the
+two-finger navigation recognizer.
+
+- Pinch magnification uses `NSEvent.magnification` increments and holds the
+  image point below the pointer. Axes whose canvas cannot scroll remain
+  centered. Pannable axes clamp against the configured canvas bounds.
+- The canvas is 20% wider and taller than the displayed image by default.
+  The `luma.canvasPaddingPercent` preference accepts 0–100; the extra space is
+  divided evenly around the image. Fit scaling includes this factor, so zoom 1
+  always fits the complete padded canvas.
+- Two-finger scrolling pans while zoomed and retains AppKit momentum. The
+  `luma.canvasPanDirection` preference selects `followFingers` (default) or
+  reversed movement. A modified scroll or non-precise wheel never switches
+  files.
+- At fit zoom or below, one deliberate unmodified precise swipe switches one
+  adjacent file. `luma.trackpadNavigationAxis` selects `vertical` (default:
+  swipe up for next, swipe down for previous) or `horizontal`. Direction is
+  normalized across the Natural Scrolling preference. Off-axis, short and
+  momentum-only gestures do not navigate. Recognition locks direction after
+  6 points, requires a 1.25:1 primary-axis bias and commits at 30 points along
+  the selected axis. Momentum remains excluded, so each flick switches once.
+- Continuing previous at the first file or next at the last file keeps the
+  selection unchanged and publishes a window-local transient status for 1.35
+  seconds. The canvas presents it as a centered, non-hit-testing capsule
+  overlay with its own accessibility element and a reduced-motion opacity
+  transition. It is localized, refreshed by repeated boundary gestures and
+  cleared immediately by a valid navigation. Keyboard arrows use the same
+  boundary feedback; ordinary bottom status text remains separate.
+
+### Image transition
+
+`luma.imageTransitionStyle` selects `crossfade` (default) or `none`.
+Crossfade lasts 150 ms with an ease-out curve. When the presented frame's URL
+changes, `TrackpadImageView` retains the previous image together with its old
+normalized viewport, rotation and canvas scale, draws the new frame beneath it
+and animates the old presentation's alpha to zero with a main-actor task. The
+saved geometry means different aspect ratios dissolve in place without using
+the incoming image's layout.
+
+Only a new presented document URL starts the transition. High-resolution
+replacement for the same URL, animated GIF/WebP frames, PDF page changes,
+zoom, pan and rotation never retrigger it. A new switch replaces the prior
+transition immediately; pointer magnification, double-click, zoomed panning
+or leaving the window cancels it. System Reduce Motion or the `none`
+preference draws the incoming frame immediately.
+- The final pinch zoom is committed to `ImageBrowserStore.zoom` after the
+  gesture. High-frequency presentation stays in the native view so decode
+  requests are not restarted for every gesture sample.
+
+Core tests cover the geometry and recognizer. With Command Line Tools only,
+the same pure behavior can be compiled without Xcode:
+
+```sh
+swiftc -O -parse-as-library \
+  -sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk \
+  LumaView/Localization.swift LumaView/ImageBrowserStore.swift \
+  LumaView/ImagePipeline.swift LumaView/CanvasInteraction.swift \
+  tools/CanvasInteractionHarness.swift -o /tmp/lumaview-canvas-check \
+  -framework AppKit -framework SwiftUI -framework ImageIO \
+  -framework UniformTypeIdentifiers
+/tmp/lumaview-canvas-check
+```
+
+The SDK directory above is specific to the CLT installation used during this
+review. Choose the installed SDK that matches the compiler. This harness does
+not replace the hosted XCTest suite or physical trackpad testing.
+
 ## Localization
 
 The app supports English (`en`), Simplified Chinese (`zh-Hans`), French (`fr`), Russian (`ru`), Spanish (`es`), Japanese (`ja`) and Korean (`ko`). `AppLanguage.menuOrder` is shared by the native language menu and Settings: Follow System comes first, then the seven languages with English first. The existing automatic preference remains the default; it follows the system language preference order and falls back to English.

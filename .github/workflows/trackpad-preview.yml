@@ -1,0 +1,52 @@
+name: LumaView2 preview build
+
+on:
+  push:
+    branches: [feature/trackpad-navigation-anchored-zoom]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Build Apple Silicon preview app
+    # The arm64 standard-runner pool can sit queued for the full allocation
+    # window. Xcode's Intel runner can cross-compile the arm64 slice reliably;
+    # physical Apple Silicon validation is tracked separately in the QA guide.
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Build ad-hoc development app
+        shell: bash
+        run: |
+          set -euo pipefail
+          derived_data="$RUNNER_TEMP/lumaview-trackpad-derived"
+          xcodebuild \
+            -project LumaView.xcodeproj \
+            -scheme LumaView \
+            -configuration Release \
+            -derivedDataPath "$derived_data" \
+            -destination 'generic/platform=macOS' \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM= \
+            build
+          app="$derived_data/Build/Products/Release/LumaView.app"
+          codesign --verify --deep --strict "$app"
+          mv "$app" "$derived_data/Build/Products/Release/LumaView2.app"
+          app="$derived_data/Build/Products/Release/LumaView2.app"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$app" "$RUNNER_TEMP/LumaView2-arm64-preview.zip"
+
+      - name: Upload preview app
+        uses: actions/upload-artifact@v4
+        with:
+          name: LumaView2-arm64-preview
+          path: ${{ runner.temp }}/LumaView2-arm64-preview.zip
+          if-no-files-found: error
+          retention-days: 7

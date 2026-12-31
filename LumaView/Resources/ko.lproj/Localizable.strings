@@ -1,4 +1,4 @@
-"settings.title" = "LumaView 설정";
+"settings.title" = "LumaView2 설정";
 "app.appearance" = "화면 모드";
 "app.language" = "언어";
 "language.automatic" = "시스템 설정 사용";
@@ -7,8 +7,29 @@
 "settings.interface" = "인터페이스";
 "settings.updates" = "업데이트";
 "settings.currentVersion" = "현재 버전";
+"settings.panDirection" = "확대 시 스크롤 방향";
+"pan.followFingers" = "손가락을 따라가기";
+"pan.reverse" = "반대 방향";
+"settings.navigationGesture" = "이미지 전환 제스처";
+"navigation.vertical" = "세로로 쓸기";
+"navigation.horizontal" = "가로로 쓸기";
+"settings.imageTransition" = "이미지 전환 애니메이션";
+"transition.crossfade" = "부드러운 크로스페이드";
+"transition.none" = "사용 안 함";
+"settings.about" = "정보";
+"settings.about.intro" = "LumaView2는 MacBook 트랙패드에서의 가볍고 정교한 감상 경험에 초점을 맞춘, 독립적으로 유지 관리되는 오픈 소스 이미지 뷰어입니다. 독립적인 파생 프로젝트이며 원본 프로젝트의 공식 릴리스가 아닙니다.";
+"settings.about.story" = "원본 LumaView는 ixiehao가 만들었습니다. 두 손가락 이미지 전환, 핀치 확대/축소, 연속 탐색을 더 자연스럽게 만들기 위해 emotionalKode가 프로젝트를 포크하고 포인터 기준 확대/축소, 사용자 설정 가능한 제스처 제어, 통합 창 크기, 캔버스 여백, 첫/마지막 이미지 안내, 크로스페이드 전환을 추가했습니다.";
+"settings.about.credits" = "LumaView2는 ixiehao/LumaView를 기반으로 하며 MIT License에 따라 배포됩니다. 요구 사항, 설계 선택, 실제 기기 테스트는 emotionalKode가 담당합니다. 개발 과정에는 AI 코딩 도우미가 사용되었습니다.";
+"about.upstream" = "원본 LumaView";
+"about.upstreamAuthor" = "원본 작성자 ixiehao";
+"about.mitLicense" = "MIT License";
+"settings.canvasPadding" = "캔버스를 이미지보다 크게";
+"settings.canvasPaddingHelp" = "캔버스가 이미지보다 %d%% 크며, 추가 공간은 이미지 주위에 균등하게 분배됩니다.";
+"settings.windowSize" = "기본 창 크기";
+"settings.windowSizeUnit" = "pt";
+"settings.windowSizeHelp" = "슬라이더를 끌면 현재 비율에 맞춰 너비와 높이가 함께 조정됩니다. 아래에서 정확한 크기를 입력할 수도 있으며, 화면보다 큰 크기는 자동으로 맞춰집니다.";
 "settings.updatePrivacy" = "GitHub에서 새 버전을 확인합니다.";
-"about.menu" = "LumaView에 관하여";
+"about.menu" = "LumaView2에 관하여";
 "about.description" = "Mac에서 이미지를 둘러보고 확대하고 비교할 수 있습니다.";
 "about.developer" = "개발자";
 "about.website" = "공식 웹사이트";
@@ -20,13 +41,13 @@
 "about.copyVersion" = "버전 복사";
 "about.versionCopied" = "복사됨";
 "about.licenseUnavailable" = "앱에 포함된 라이선스 문서를 읽을 수 없습니다.";
-"about.project" = "GitHub에서 LumaView 보기";
+"about.project" = "GitHub에서 LumaView2 보기";
 "about.feedback" = "GitHub에서 문제 보고";
-"update.available" = "LumaView %@ 버전을 사용할 수 있습니다.";
+"update.available" = "LumaView2 %@ 버전을 사용할 수 있습니다.";
 "update.menu.available" = "새 버전 %@ 보기";
 "update.menu.check" = "업데이트 확인…";
 "update.check.title" = "소프트웨어 업데이트";
-"update.check.upToDate" = "최신 버전의 LumaView를 사용 중입니다.";
+"update.check.upToDate" = "최신 버전의 LumaView2를 사용 중입니다.";
 "update.check.unavailable" = "업데이트를 확인할 수 없습니다. 나중에 다시 시도하십시오.";
 "button.ok" = "확인";
 "menu.browse" = "탐색";
@@ -48,6 +69,8 @@
 "error.noPrintSelection" = "프린트할 이미지가 선택되지 않았습니다.";
 "error.printPreparation" = "이미지 프린트를 준비할 수 없습니다.";
 "status.preparingPrint" = "이미지 프린트 준비 중…";
+"status.firstImage" = "이미 첫 번째 이미지입니다!";
+"status.lastImage" = "이미 마지막 이미지입니다!";
 "toolbar.previous" = "이전 이미지 (←)";
 "toolbar.next" = "다음 이미지 (→)";
 "toolbar.zoomOut" = "축소";
@@ -82,12 +105,12 @@
 "metadata.focalLength" = "초점 거리";
 "metadata.shutterCount" = "셔터 횟수";
 "metadata.noExif" = "이 이미지에 EXIF 정보가 없습니다.";
-"system.item.about" = "LumaView에 관하여";
+"system.item.about" = "LumaView2에 관하여";
 "system.item.services" = "서비스";
-"system.item.hideApp" = "LumaView 가리기";
+"system.item.hideApp" = "LumaView2 가리기";
 "system.item.hideOthers" = "기타 가리기";
 "system.item.showAll" = "모두 보기";
-"system.item.quit" = "LumaView 종료";
+"system.item.quit" = "LumaView2 종료";
 "system.item.close" = "닫기";
 "system.item.save" = "저장";
 "system.item.duplicate" = "복제";
@@ -113,7 +136,7 @@
 "system.item.minimize" = "최소화";
 "system.item.zoom" = "확대/축소";
 "system.item.bringAllToFront" = "모두 앞으로 가져오기";
-"system.item.help" = "LumaView 도움말";
+"system.item.help" = "LumaView2 도움말";
 "system.item.settings" = "설정…";
 "system.item.showTabBar" = "탭 막대 보기";
 "system.item.hideTabBar" = "탭 막대 가리기";
@@ -128,7 +151,7 @@
 "metadata.pageSize" = "페이지 크기";
 "settings.general" = "일반";
 "settings.defaultApplications" = "기본 앱";
-"defaults.description" = "LumaView를 기본 앱으로 사용할 파일 형식을 선택하세요.";
+"defaults.description" = "LumaView2를 기본 앱으로 사용할 파일 형식을 선택하세요.";
 "defaults.format" = "파일 형식";
 "defaults.extensions" = "확장자";
 "defaults.currentApplication" = "현재 앱";
@@ -136,7 +159,7 @@
 "defaults.selectImages" = "이미지 모두 선택";
 "defaults.clear" = "선택 해제";
 "defaults.apply" = "기본 앱으로 설정";
-"defaults.installFirst" = "먼저 LumaView를 응용 프로그램 폴더로 이동하세요.";
+"defaults.installFirst" = "먼저 LumaView2를 응용 프로그램 폴더로 이동하세요.";
 "defaults.applied" = "파일 형식 %d개를 설정했습니다.";
 "defaults.failed" = "설정하지 못한 형식: %@. 다시 시도하거나 Finder의 정보 가져오기에서 변경하세요.";
 "defaults.cancelled" = "취소했습니다. 이미 적용된 변경 사항은 유지됩니다.";
@@ -170,9 +193,9 @@
 
 "button.downloadAndQuit" = "다운로드 페이지로 이동 후 종료";
 
-"update.quitHint" = "다운로드 페이지를 연 다음 LumaView와 모든 보기 윈도우를 닫습니다. 앱이 종료된 후에 교체하세요.";
+"update.quitHint" = "다운로드 페이지를 연 다음 LumaView2와 모든 보기 윈도우를 닫습니다. 앱이 종료된 후에 교체하세요.";
 
-"update.downloadUnavailable" = "다운로드 페이지를 열 수 없습니다. LumaView는 종료되지 않습니다. 다시 시도해 주세요.";
+"update.downloadUnavailable" = "다운로드 페이지를 열 수 없습니다. LumaView2는 종료되지 않습니다. 다시 시도해 주세요.";
 "language.followSystem" = "시스템 설정 따르기";
 
 "menu.openNewWindowsTitle" = "새 윈도우에서 열기";
