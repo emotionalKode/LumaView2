@@ -19,9 +19,6 @@ struct LumaAboutVersion {
         self.build = build.isEmpty || build == number ? nil : build
     }
 
-    var copyText: String? {
-        number.map { "LumaView2 \($0)" + (build.map { " (\($0))" } ?? "") }
-    }
 }
 
 enum LumaAboutLicense: String, CaseIterable, Identifiable {
@@ -40,7 +37,7 @@ enum LumaAboutLicense: String, CaseIterable, Identifiable {
 }
 
 enum LumaAboutControl: Hashable {
-    case copyVersion, website, source, reportIssue, developer, licenses
+    case checkForUpdate, website, source, reportIssue, developer, licenses
 
     func destination(for language: AppLanguage) -> URL? {
         switch self {
@@ -48,7 +45,7 @@ enum LumaAboutControl: Hashable {
         case .source: LumaViewProjectLinks.repository
         case .reportIssue: LumaViewProjectLinks.issues
         case .developer: LumaViewProjectLinks.developer
-        case .copyVersion, .licenses: nil
+        case .checkForUpdate, .licenses: nil
         }
     }
 }
@@ -56,25 +53,17 @@ enum LumaAboutControl: Hashable {
 @MainActor
 final class LumaAboutActions: ObservableObject {
     @Published var showingLicenses = false
-    @Published var copied = false
     var focusedControl: LumaAboutControl?
-    private let pasteboard: NSPasteboard
     private let openURL: (URL) -> Void
 
-    init(pasteboard: NSPasteboard = .general, openURL: @escaping (URL) -> Void = { _ = NSWorkspace.shared.open($0) }) {
-        self.pasteboard = pasteboard
+    init(openURL: @escaping (URL) -> Void = { _ = NSWorkspace.shared.open($0) }) {
         self.openURL = openURL
     }
 
-    func copy(_ value: String) {
-        pasteboard.clearContents()
-        copied = pasteboard.setString(value, forType: .string)
-    }
-
-    func activate(_ control: LumaAboutControl, language: AppLanguage, version: LumaAboutVersion) {
+    func activate(_ control: LumaAboutControl, language: AppLanguage, updateChecker: UpdateChecker) {
         switch control {
-        case .copyVersion:
-            if let value = version.copyText { copy(value) }
+        case .checkForUpdate:
+            Task { await updateChecker.checkForUpdate(force: true, announceResult: true) }
         case .licenses:
             showingLicenses = true
         default:
@@ -87,14 +76,22 @@ final class LumaAboutActions: ObservableObject {
 final class LumaAboutWindow: NSWindow {
     private let hosting: NSHostingView<LumaAboutView>
     private let actions: LumaAboutActions
+    private let updateChecker: UpdateChecker
 
-    init(localization: L10n, appearance: AppAppearance, actions: LumaAboutActions? = nil) {
+    init(
+        localization: L10n,
+        appearance: AppAppearance,
+        updateChecker: UpdateChecker,
+        actions: LumaAboutActions? = nil
+    ) {
         let actions = actions ?? LumaAboutActions()
         self.actions = actions
+        self.updateChecker = updateChecker
         hosting = NSHostingView(rootView: LumaAboutView(
             localization: L10n(language: localization.language.resolvedLanguage),
             version: LumaAboutVersion(bundle: .main),
-            actions: actions
+            actions: actions,
+            updateChecker: updateChecker
         ))
         super.init(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         isReleasedWhenClosed = false
@@ -128,7 +125,7 @@ final class LumaAboutWindow: NSWindow {
             return
         }
         if !event.isARepeat {
-            actions.activate(control, language: hosting.rootView.localization.language, version: hosting.rootView.version)
+            actions.activate(control, language: hosting.rootView.localization.language, updateChecker: updateChecker)
         }
     }
 }
@@ -137,6 +134,7 @@ private struct LumaAboutView: View {
     var localization: L10n
     let version: LumaAboutVersion
     @ObservedObject var actions: LumaAboutActions
+    @ObservedObject var updateChecker: UpdateChecker
     @FocusState private var focusedControl: LumaAboutControl?
 
     var body: some View {
@@ -150,8 +148,8 @@ private struct LumaAboutView: View {
                 Text("LumaView2")
                     .font(.system(size: 24, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
-                if let number = version.number, let copyText = version.copyText {
-                    versionRow(number: number, copyText: copyText)
+                if let number = version.number {
+                    versionRow(number: number)
                 }
             }
 
@@ -202,7 +200,7 @@ private struct LumaAboutView: View {
         }
     }
 
-    private func versionRow(number: String, copyText: String) -> some View {
+    private func versionRow(number: String) -> some View {
         let label = version.build.map { localization.text("about.versionBuild", number, $0) }
             ?? localization.text("about.version", number)
         return HStack(spacing: 8) {
@@ -210,20 +208,14 @@ private struct LumaAboutView: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("about.version")
-            Button(localization.text(actions.copied ? "about.versionCopied" : "about.copyVersion")) {
-                actions.copy(copyText)
+            Button(localization.text(updateChecker.isChecking ? "update.checking" : "update.menu.check")) {
+                Task { await updateChecker.checkForUpdate(force: true, announceResult: true) }
             }
             .controlSize(.small)
+            .disabled(updateChecker.isChecking)
             .focusable()
-            .focused($focusedControl, equals: .copyVersion)
-            .accessibilityLabel(localization.text("about.copyVersion"))
-            .accessibilityValue(actions.copied ? localization.text("about.versionCopied") : "")
-            .accessibilityIdentifier("about.copyVersion")
-        }
-        .task(id: actions.copied) {
-            if actions.copied, (try? await Task.sleep(nanoseconds: 1_800_000_000)) != nil {
-                actions.copied = false
-            }
+            .focused($focusedControl, equals: .checkForUpdate)
+            .accessibilityIdentifier("about.checkForUpdates")
         }
     }
 }

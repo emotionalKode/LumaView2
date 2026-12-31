@@ -30,7 +30,7 @@
 "settings.windowSizeHelp" = "スライダーをドラッグすると、現在の比率で幅と高さをまとめて調整できます。下の欄で正確なサイズも入力できます。画面に収まらない場合は自動的に調整されます。";
 "settings.updatePrivacy" = "GitHub で新しいバージョンを確認します。";
 "about.menu" = "LumaView2について";
-"about.description" = "Mac で画像を閲覧・拡大・比較できます。";
+"about.description" = "Mac で画像をシンプルに、なめらかに見られます。";
 "about.developer" = "開発者";
 "about.website" = "公式サイト";
 "about.source" = "ソースコード";
@@ -38,8 +38,6 @@
 "about.license" = "ライセンスと謝辞";
 "about.version" = "バージョン %@";
 "about.versionBuild" = "バージョン %@（%@）";
-"about.copyVersion" = "バージョンをコピー";
-"about.versionCopied" = "コピー済み";
 "about.licenseUnavailable" = "同梱のライセンス文書を読み込めません。";
 "about.project" = "GitHubでLumaView2を見る";
 "about.feedback" = "GitHubで問題を報告";

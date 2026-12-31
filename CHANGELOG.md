@@ -15,6 +15,21 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## Unreleased
+
+### English
+
+- Replace the About window's Copy Version action with Check for Updates using
+  the existing GitHub Release checker.
+- Update the About window tagline to “Simple, fluid image viewing on your Mac.”
+- Enable GitHub Issues on the Fork and restore the Report an Issue destination.
+
+### 简体中文
+
+- 将关于窗口的“复制版本”按钮替换为复用现有 GitHub Release 检查逻辑的“检查更新…”。
+- 关于窗口简介改为“在 Mac 上简单流畅地看图。”。
+- 启用 Fork 的 GitHub Issues，恢复“报告问题”链接。
+
 ## LumaView2 1.0.1 — 2026-12-31
 
 This is an unsigned Apple Silicon release of the fork. It is ad-hoc signed,

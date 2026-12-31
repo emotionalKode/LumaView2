@@ -30,7 +30,7 @@
 "settings.windowSizeHelp" = "Drag to resize width and height together. You can also enter exact dimensions below; sizes beyond the visible screen are fitted automatically.";
 "settings.updatePrivacy" = "Checks GitHub for new versions.";
 "about.menu" = "About LumaView2";
-"about.description" = "Browse, zoom and compare images on your Mac.";
+"about.description" = "Simple, fluid image viewing on your Mac.";
 "about.developer" = "Developer";
 "about.website" = "Website";
 "about.source" = "Source Code";
@@ -38,8 +38,6 @@
 "about.license" = "Licenses & Acknowledgments";
 "about.version" = "Version %@";
 "about.versionBuild" = "Version %@ (%@)";
-"about.copyVersion" = "Copy Version";
-"about.versionCopied" = "Copied";
 "about.licenseUnavailable" = "The bundled license text is unavailable.";
 "about.project" = "LumaView2 on GitHub";
 "about.feedback" = "Report an issue on GitHub";

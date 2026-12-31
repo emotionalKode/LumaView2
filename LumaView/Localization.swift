@@ -36,7 +36,7 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
         "about.upstream", "about.upstreamAuthor", "about.mitLicense",
         "about.menu", "about.description", "about.developer", "about.project", "about.feedback",
         "about.website", "about.source", "about.reportIssue", "about.license", "about.version", "about.versionBuild",
-        "about.copyVersion", "about.versionCopied", "about.licenseUnavailable",
+        "about.licenseUnavailable",
         "update.available", "update.menu.available", "update.menu.check", "update.check.title", "update.check.upToDate", "update.check.unavailable", "button.ok",
         "menu.browse", "menu.image", "menu.more", "menu.openImage", "menu.printImage", "menu.reveal",
         "system.menu.file", "system.menu.edit", "system.menu.view", "system.menu.window", "system.menu.help",

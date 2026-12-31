@@ -468,7 +468,11 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func aboutPanel(l: L10n) -> LumaAboutWindow {
-        let window = aboutWindow ?? LumaAboutWindow(localization: l, appearance: selectedAppearance)
+        let window = aboutWindow ?? LumaAboutWindow(
+            localization: l,
+            appearance: selectedAppearance,
+            updateChecker: LumaViewWindowRegistry.shared.updateChecker
+        )
         aboutWindow = window
         window.applyPreferences(localization: l, appearance: selectedAppearance)
         return window

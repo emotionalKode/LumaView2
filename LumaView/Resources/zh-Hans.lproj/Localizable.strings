@@ -30,7 +30,7 @@
 "settings.windowSizeHelp" = "拖动滑块可按当前比例同步调整宽度和高度；也可在下方输入精确尺寸，超出屏幕时会自动适配。";
 "settings.updatePrivacy" = "从 GitHub 检查新版本。";
 "about.menu" = "关于 LumaView2";
-"about.description" = "在 Mac 上浏览、放大与对比图片。";
+"about.description" = "在 Mac 上简单流畅地看图。";
 "about.developer" = "开发者";
 "about.website" = "官网";
 "about.source" = "源代码";
@@ -38,8 +38,6 @@
 "about.license" = "许可与致谢";
 "about.version" = "版本 %@";
 "about.versionBuild" = "版本 %@（%@）";
-"about.copyVersion" = "复制版本";
-"about.versionCopied" = "已复制";
 "about.licenseUnavailable" = "无法读取随应用提供的许可文本。";
 "about.project" = "在 GitHub 查看 LumaView2";
 "about.feedback" = "在 GitHub 反馈问题";

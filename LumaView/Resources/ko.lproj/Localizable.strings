@@ -30,7 +30,7 @@
 "settings.windowSizeHelp" = "슬라이더를 끌면 현재 비율에 맞춰 너비와 높이가 함께 조정됩니다. 아래에서 정확한 크기를 입력할 수도 있으며, 화면보다 큰 크기는 자동으로 맞춰집니다.";
 "settings.updatePrivacy" = "GitHub에서 새 버전을 확인합니다.";
 "about.menu" = "LumaView2에 관하여";
-"about.description" = "Mac에서 이미지를 둘러보고 확대하고 비교할 수 있습니다.";
+"about.description" = "Mac에서 이미지를 간단하고 매끄럽게 봅니다.";
 "about.developer" = "개발자";
 "about.website" = "공식 웹사이트";
 "about.source" = "소스 코드";
@@ -38,8 +38,6 @@
 "about.license" = "라이선스 및 감사의 말";
 "about.version" = "버전 %@";
 "about.versionBuild" = "버전 %@ (%@)";
-"about.copyVersion" = "버전 복사";
-"about.versionCopied" = "복사됨";
 "about.licenseUnavailable" = "앱에 포함된 라이선스 문서를 읽을 수 없습니다.";
 "about.project" = "GitHub에서 LumaView2 보기";
 "about.feedback" = "GitHub에서 문제 보고";

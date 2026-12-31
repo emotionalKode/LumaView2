@@ -2553,11 +2553,12 @@ final class LumaViewCoreTests: XCTestCase {
     }
 
     func testAboutVersionAndBundledLicenses() throws {
-        XCTAssertEqual(LumaAboutVersion(version: "1.3.11", build: "28").copyText, "LumaView2 1.3.11 (28)")
-        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: "1.3.10").copyText, "LumaView2 1.3.10")
-        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: " ").copyText, "LumaView2 1.3.10")
-        XCTAssertEqual(LumaAboutVersion(version: nil, build: "27").copyText, "LumaView2 27")
-        XCTAssertNil(LumaAboutVersion(version: nil, build: nil).copyText)
+        XCTAssertEqual(LumaAboutVersion(version: "1.3.11", build: "28").number, "1.3.11")
+        XCTAssertEqual(LumaAboutVersion(version: "1.3.11", build: "28").build, "28")
+        XCTAssertNil(LumaAboutVersion(version: "1.3.10", build: "1.3.10").build)
+        XCTAssertNil(LumaAboutVersion(version: "1.3.10", build: " ").build)
+        XCTAssertEqual(LumaAboutVersion(version: nil, build: "27").number, "27")
+        XCTAssertNil(LumaAboutVersion(version: nil, build: nil).number)
         XCTAssertEqual(LumaViewProjectLinks.developer.absoluteString, "https://github.com/emotionalKode")
         let current = LumaAboutVersion(bundle: .main)
         XCTAssertEqual(current.number, "1.0.1")
@@ -2588,6 +2589,7 @@ final class LumaViewCoreTests: XCTestCase {
 
         let chinese = L10n(language: .chinese)
         XCTAssertEqual(chinese.text("settings.about"), "关于")
+        XCTAssertEqual(chinese.text("about.description"), "在 Mac 上简单流畅地看图。")
         XCTAssertEqual(chinese.text("settings.about.intro"),
                        "LumaView2 是一个长期独立维护的开源看图项目，专注于为 MacBook 触控板重新打磨轻量浏览体验。它是一个独立衍生项目，不是原版官方版本。")
         XCTAssertTrue(chinese.text("settings.about.story").contains("ixiehao"))
@@ -2636,12 +2638,23 @@ final class LumaViewCoreTests: XCTestCase {
     }
 
     @MainActor
-    func testAboutKeyboardCopyAndLinksUseIsolatedDestinations() throws {
-        let clipboard = NSPasteboard.withUniqueName()
-        defer { clipboard.releaseGlobally() }
+    func testAboutCheckForUpdatesAndLinksUseIsolatedDestinations() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [UpdateFallbackURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let suite = "LumaViewTests.about-update.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let checker = UpdateChecker(currentVersion: ReleaseVersion(tag: "1.0.0"), session: session, defaults: defaults)
         var openedURLs: [URL] = []
-        let actions = LumaAboutActions(pasteboard: clipboard) { openedURLs.append($0) }
-        let window = LumaAboutWindow(localization: L10n(language: .english), appearance: .light, actions: actions)
+        let actions = LumaAboutActions { openedURLs.append($0) }
+        let window = LumaAboutWindow(
+            localization: L10n(language: .english),
+            appearance: .light,
+            updateChecker: checker,
+            actions: actions
+        )
         defer { window.close() }
 
         func press(_ control: LumaAboutControl, code: UInt16 = 36, text: String = "\r") throws {
@@ -2654,13 +2667,12 @@ final class LumaViewCoreTests: XCTestCase {
             window.sendEvent(event)
         }
 
-        let version = LumaAboutVersion(bundle: .main)
-        let versionNumber = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
-        let buildNumber = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
-        let expected = "LumaView2 " + versionNumber + (buildNumber == versionNumber ? "" : " (\(buildNumber))")
-        try press(.copyVersion, code: 49, text: " ")
-        XCTAssertEqual(version.copyText, expected)
-        XCTAssertEqual(clipboard.string(forType: .string), expected)
+        try press(.checkForUpdate, code: 49, text: " ")
+        for _ in 0..<200 where checker.availableUpdate == nil {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertEqual(checker.availableUpdate?.version, "v1.3.2")
+        XCTAssertEqual(checker.notice, .available)
 
         for language in [AppLanguage.english, .chinese, .french, .russian, .spanish, .japanese, .korean] {
             window.applyPreferences(localization: L10n(language: language), appearance: .light)
@@ -2679,8 +2691,8 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertFalse(window.isVisible)
 
         // Verify the sheet action without presenting a window or a modal sheet.
-        let sheetActions = LumaAboutActions(pasteboard: clipboard) { _ in XCTFail("Unexpected link") }
-        sheetActions.activate(.licenses, language: .english, version: version)
+        let sheetActions = LumaAboutActions { _ in XCTFail("Unexpected link") }
+        sheetActions.activate(.licenses, language: .english, updateChecker: checker)
         XCTAssertTrue(sheetActions.showingLicenses)
     }
 

@@ -30,7 +30,7 @@
 "settings.windowSizeHelp" = "Перетаскивайте ползунок, чтобы одновременно изменять ширину и высоту с сохранением текущих пропорций. Точные размеры также можно ввести ниже; размеры больше видимой области экрана подгоняются автоматически.";
 "settings.updatePrivacy" = "Проверка новых версий на GitHub.";
 "about.menu" = "О программе LumaView2";
-"about.description" = "Просматривайте, увеличивайте и сравнивайте изображения на Mac.";
+"about.description" = "Простой и плавный просмотр изображений на Mac.";
 "about.developer" = "Разработчик";
 "about.website" = "Сайт";
 "about.source" = "Исходный код";
@@ -38,8 +38,6 @@
 "about.license" = "Лицензии и благодарности";
 "about.version" = "Версия %@";
 "about.versionBuild" = "Версия %@ (%@)";
-"about.copyVersion" = "Скопировать версию";
-"about.versionCopied" = "Скопировано";
 "about.licenseUnavailable" = "Текст лицензии из комплекта приложения недоступен.";
 "about.project" = "LumaView2 на GitHub";
 "about.feedback" = "Сообщить о проблеме на GitHub";

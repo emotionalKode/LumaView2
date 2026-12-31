@@ -26,7 +26,7 @@ final class LumaViewLaunchTests: XCTestCase {
     }
 
     @MainActor
-    func testAboutMenuCopiesBundledVersionAndShowsOfflineLicenses() throws {
+    func testAboutMenuShowsUpdateActionAndOfflineLicenses() throws {
         let app = launchApp()
         let menu = app.menuBars.menuBarItems["LumaView2"]
         menu.click()
@@ -38,23 +38,9 @@ final class LumaViewLaunchTests: XCTestCase {
         XCTAssertTrue(version.exists)
         let versionText = try XCTUnwrap([version.value as? String, version.label].compactMap { $0 }
             .first { $0.hasPrefix("Version ") })
-        let expected = "LumaView2 " + versionText.dropFirst("Version ".count)
-        let pasteboard = NSPasteboard.general
-        let previous = (pasteboard.pasteboardItems ?? []).map { item in
-            let snapshot = NSPasteboardItem()
-            for type in item.types {
-                if let data = item.data(forType: type) { snapshot.setData(data, forType: type) }
-            }
-            return snapshot
-        }
-        defer {
-            if pasteboard.string(forType: .string) == expected {
-                pasteboard.clearContents()
-                if !previous.isEmpty { _ = pasteboard.writeObjects(previous) }
-            }
-        }
-        about.buttons["about.copyVersion"].click()
-        XCTAssertEqual(pasteboard.string(forType: .string), expected)
+        XCTAssertTrue(version.label.contains("1.0.1") || versionText.contains("1.0.1"))
+        XCTAssertTrue(about.buttons["about.checkForUpdates"].exists)
+        XCTAssertFalse(about.buttons["about.copyVersion"].exists)
 
         for id in ["about.website", "about.source", "about.reportIssue", "about.developer"] {
             XCTAssertTrue(about.descendants(matching: .any)[id].isHittable)

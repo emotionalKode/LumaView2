@@ -30,7 +30,7 @@
 "settings.windowSizeHelp" = "Faites glisser le curseur pour redimensionner la largeur et la hauteur ensemble selon le rapport actuel. Vous pouvez aussi saisir des dimensions exactes ci-dessous ; les tailles dépassant l’écran sont ajustées automatiquement.";
 "settings.updatePrivacy" = "Recherche les nouvelles versions sur GitHub.";
 "about.menu" = "À propos de LumaView2";
-"about.description" = "Parcourez, agrandissez et comparez vos images sur Mac.";
+"about.description" = "Une expérience de visionnage d’images simple et fluide sur Mac.";
 "about.developer" = "Développeur";
 "about.website" = "Site officiel";
 "about.source" = "Code source";
@@ -38,8 +38,6 @@
 "about.license" = "Licences et remerciements";
 "about.version" = "Version %@";
 "about.versionBuild" = "Version %@ (%@)";
-"about.copyVersion" = "Copier la version";
-"about.versionCopied" = "Copié";
 "about.licenseUnavailable" = "Le texte de la licence fournie est indisponible.";
 "about.project" = "LumaView2 sur GitHub";
 "about.feedback" = "Signaler un problème sur GitHub";
