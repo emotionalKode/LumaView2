@@ -15,6 +15,29 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.1.9 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Add optional mouse-wheel browsing: roll down for the next image and up for
+  the previous image at both fit and enlarged zoom. Burst debouncing prevents
+  one wheel detent from skipping several files.
+- Add optional left-button drag zoom: hold the left mouse button, drag up to
+  zoom in, and drag down to zoom out around the pressed image point within the
+  shared zoom limits.
+- Add a dedicated **Mouse controls** section under **Settings → General** with
+  independent switches for both behaviors, localized in all seven supported
+  languages. Existing trackpad gestures, double-click fit, and the opt-out
+  behavior remain available.
+
+### 简体中文
+
+- 新增可选的鼠标滚轮翻图：在适合窗口和放大状态下，向下滚动查看下一张，向上滚动返回上一张；连续事件防抖可避免一格滚轮跳过多个文件。
+- 新增可选的左键拖动缩放：按住鼠标左键向上拖动放大，向下拖动缩小，并以按下位置为锚点，遵守统一的缩放上下限。
+- 在 **设置 → 通用** 中新增独立的 **鼠标操作** 板块，为两项行为分别提供开关，并补齐七种支持语言的界面文案；原有触控板手势、双击适合窗口和关闭后的回退行为均保留。
+
 ## LumaView2 1.1.8 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
