@@ -15,6 +15,26 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.1.8 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Fix updates getting stuck on “Restarting LumaView2…”: wait for the old
+  process to exit, escalate to `TERM` and then `KILL` only when necessary, and
+  refuse to replace the app while the old process is still alive.
+- Keep the previous backup until the replacement has launched successfully;
+  restore and reopen it if launch verification fails.
+- Add an independent one-second exit fallback when `NSApp.terminate` is delayed
+  by an attached update sheet.
+
+### 简体中文
+
+- 修复更新卡在“正在重启 LumaView2…”：等待旧进程退出，必要时依次发送 `TERM` 和 `KILL`，旧进程仍存活时不再替换应用。
+- 新版本确认启动成功前保留旧备份；启动验证失败时自动恢复旧版本并重新打开。
+- 更新面板导致 `NSApp.terminate` 延迟时，通过独立的 1 秒退出兜底结束旧进程。
+
 ## LumaView2 1.1.7 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

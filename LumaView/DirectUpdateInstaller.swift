@@ -1,5 +1,6 @@
 import AppKit
 import CryptoKit
+import Darwin
 import Foundation
 
 enum DirectUpdatePhase: String, Sendable {
@@ -111,12 +112,48 @@ enum DirectUpdateInstaller {
           sleep 0.1
           i=$((i + 1))
         done
+        if kill -0 "$pid" 2>/dev/null; then
+          /bin/kill -TERM "$pid" 2>/dev/null || true
+          i=0
+          while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 30 ]; do
+            sleep 0.1
+            i=$((i + 1))
+          done
+        fi
+        if kill -0 "$pid" 2>/dev/null; then
+          /bin/kill -KILL "$pid" 2>/dev/null || true
+          i=0
+          while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 30 ]; do
+            sleep 0.1
+            i=$((i + 1))
+          done
+        fi
+        if kill -0 "$pid" 2>/dev/null; then
+          rm -rf "$staged"
+          exit 1
+        fi
         if ! mv "$target" "$backup"; then
           rm -rf "$staged"
           exit 1
         fi
         if mv "$staged" "$target"; then
-          rm -rf "$backup"
+          /usr/bin/open -n "$target"
+          i=0
+          relaunched=0
+          while [ "$i" -lt 30 ]; do
+            sleep 0.1
+            if /usr/bin/pgrep -x LumaView >/dev/null 2>&1; then
+              relaunched=1
+              break
+            fi
+            i=$((i + 1))
+          done
+          if [ "$relaunched" -eq 1 ]; then
+            rm -rf "$backup"
+            exit 0
+          fi
+          rm -rf "$target"
+          mv "$backup" "$target" 2>/dev/null || true
           /usr/bin/open -n "$target"
         else
           mv "$backup" "$target" 2>/dev/null || true
@@ -140,6 +177,12 @@ enum DirectUpdateInstaller {
 
         progress(.restarting)
         try? await Task.sleep(nanoseconds: 250_000_000)
+        // NSApplication can defer termination while a sheet is attached. The
+        // helper has already started and owns recovery, so guarantee that this
+        // old image exits even when graceful shutdown does not complete.
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 1) {
+            _exit(EXIT_SUCCESS)
+        }
         NSApp.terminate(nil)
     }
 
