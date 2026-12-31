@@ -127,7 +127,7 @@ struct LumaMark: View {
             .interpolation(.high)
             .scaledToFit()
             .frame(width: size, height: size)
-            .accessibilityLabel("LumaView")
+            .accessibilityLabel("LumaView2")
     }
 }
 
@@ -135,13 +135,13 @@ struct LumaWordmark: View {
     var body: some View {
         HStack(spacing: 7) {
             LumaMark(size: 18)
-            Text("LumaView")
+            Text("LumaView2")
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
                 .foregroundStyle(.primary)
         }
         .fixedSize()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("LumaView")
+        .accessibilityLabel("LumaView2")
     }
 }
 

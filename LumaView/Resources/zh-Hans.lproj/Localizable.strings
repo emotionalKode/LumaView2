@@ -1,4 +1,4 @@
-"settings.title" = "LumaView 设置";
+"settings.title" = "LumaView2 设置";
 "app.appearance" = "外观";
 "app.language" = "语言";
 "language.automatic" = "跟随系统";
@@ -22,7 +22,7 @@
 "settings.windowSizeUnit" = "点";
 "settings.windowSizeHelp" = "拖动滑块可按当前比例同步调整宽度和高度；也可在下方输入精确尺寸，超出屏幕时会自动适配。";
 "settings.updatePrivacy" = "从 GitHub 检查新版本。";
-"about.menu" = "关于 LumaView";
+"about.menu" = "关于 LumaView2";
 "about.description" = "在 Mac 上浏览、放大与对比图片。";
 "about.developer" = "开发者";
 "about.website" = "官网";
@@ -34,13 +34,13 @@
 "about.copyVersion" = "复制版本";
 "about.versionCopied" = "已复制";
 "about.licenseUnavailable" = "无法读取随应用提供的许可文本。";
-"about.project" = "在 GitHub 查看 LumaView";
+"about.project" = "在 GitHub 查看 LumaView2";
 "about.feedback" = "在 GitHub 反馈问题";
-"update.available" = "LumaView %@ 已可更新。";
+"update.available" = "LumaView2 %@ 已可更新。";
 "update.menu.available" = "查看新版本 %@";
 "update.menu.check" = "检查更新…";
 "update.check.title" = "软件更新";
-"update.check.upToDate" = "你正在使用 LumaView 的最新版本。";
+"update.check.upToDate" = "你正在使用 LumaView2 的最新版本。";
 "update.check.unavailable" = "暂时无法检查更新，请稍后再试。";
 "button.ok" = "好";
 "menu.browse" = "浏览";
@@ -98,12 +98,12 @@
 "metadata.focalLength" = "焦距";
 "metadata.shutterCount" = "快门次数";
 "metadata.noExif" = "这张图片不含 EXIF 信息。";
-"system.item.about" = "关于 LumaView";
+"system.item.about" = "关于 LumaView2";
 "system.item.services" = "服务";
-"system.item.hideApp" = "隐藏 LumaView";
+"system.item.hideApp" = "隐藏 LumaView2";
 "system.item.hideOthers" = "隐藏其他";
 "system.item.showAll" = "显示全部";
-"system.item.quit" = "退出 LumaView";
+"system.item.quit" = "退出 LumaView2";
 "system.item.close" = "关闭";
 "system.item.save" = "存储";
 "system.item.duplicate" = "复制";
@@ -129,7 +129,7 @@
 "system.item.minimize" = "最小化";
 "system.item.zoom" = "缩放";
 "system.item.bringAllToFront" = "全部置于最前";
-"system.item.help" = "LumaView 帮助";
+"system.item.help" = "LumaView2 帮助";
 "system.item.settings" = "设置…";
 "system.item.showTabBar" = "显示标签页栏";
 "system.item.hideTabBar" = "隐藏标签页栏";
@@ -144,7 +144,7 @@
 "metadata.pageSize" = "页面尺寸";
 "settings.general" = "通用";
 "settings.defaultApplications" = "默认应用";
-"defaults.description" = "选择默认使用 LumaView 打开的文件格式。";
+"defaults.description" = "选择默认使用 LumaView2 打开的文件格式。";
 "defaults.format" = "文件格式";
 "defaults.extensions" = "扩展名";
 "defaults.currentApplication" = "当前应用";
@@ -152,7 +152,7 @@
 "defaults.selectImages" = "全选图片";
 "defaults.clear" = "清除选择";
 "defaults.apply" = "设为默认";
-"defaults.installFirst" = "请先将 LumaView 移至“应用程序”，再设置默认应用。";
+"defaults.installFirst" = "请先将 LumaView2 移至“应用程序”，再设置默认应用。";
 "defaults.applied" = "已设置 %d 种文件格式。";
 "defaults.failed" = "未能设置：%@。请重试，或在访达的“显示简介”中修改。";
 "defaults.cancelled" = "已取消，已经完成的修改会保留。";
@@ -186,9 +186,9 @@
 
 "button.downloadAndQuit" = "前往下载并退出";
 
-"update.quitHint" = "打开下载页面后退出 LumaView，并关闭所有浏览窗口。请在应用退出后再覆盖安装。";
+"update.quitHint" = "打开下载页面后退出 LumaView2，并关闭所有浏览窗口。请在应用退出后再覆盖安装。";
 
-"update.downloadUnavailable" = "无法打开下载页面。LumaView 会保持运行，请稍后重试。";
+"update.downloadUnavailable" = "无法打开下载页面。LumaView2 会保持运行，请稍后重试。";
 "language.followSystem" = "跟随系统";
 
 "menu.openNewWindowsTitle" = "在新窗口中打开";

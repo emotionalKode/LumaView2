@@ -1,4 +1,4 @@
-name: Trackpad preview build
+name: LumaView2 preview build
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   preview:
-    name: Build Apple Silicon preview
+    name: Build Apple Silicon preview app
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -31,17 +31,19 @@ jobs:
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM= \
-            PRODUCT_BUNDLE_IDENTIFIER=com.lumaview.trackpad-preview \
             build
           app="$derived_data/Build/Products/Release/LumaView.app"
           codesign --verify --deep --strict "$app"
+          mv "$app" "$derived_data/Build/Products/Release/LumaView2.app"
+          app="$derived_data/Build/Products/Release/LumaView2.app"
+          codesign --verify --deep --strict "$app"
           ditto -c -k --sequesterRsrc --keepParent \
-            "$app" "$RUNNER_TEMP/LumaView-Trackpad-Preview-arm64.zip"
+            "$app" "$RUNNER_TEMP/LumaView2-arm64-preview.zip"
 
       - name: Upload preview app
         uses: actions/upload-artifact@v4
         with:
-          name: LumaView-Trackpad-Preview-arm64
-          path: ${{ runner.temp }}/LumaView-Trackpad-Preview-arm64.zip
+          name: LumaView2-arm64-preview
+          path: ${{ runner.temp }}/LumaView2-arm64-preview.zip
           if-no-files-found: error
           retention-days: 7

@@ -2551,12 +2551,12 @@ final class LumaViewCoreTests: XCTestCase {
     }
 
     func testAboutVersionAndBundledLicenses() throws {
-        XCTAssertEqual(LumaAboutVersion(version: "1.3.11", build: "28").copyText, "LumaView 1.3.11 (28)")
-        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: "1.3.10").copyText, "LumaView 1.3.10")
-        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: " ").copyText, "LumaView 1.3.10")
-        XCTAssertEqual(LumaAboutVersion(version: nil, build: "27").copyText, "LumaView 27")
+        XCTAssertEqual(LumaAboutVersion(version: "1.3.11", build: "28").copyText, "LumaView2 1.3.11 (28)")
+        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: "1.3.10").copyText, "LumaView2 1.3.10")
+        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: " ").copyText, "LumaView2 1.3.10")
+        XCTAssertEqual(LumaAboutVersion(version: nil, build: "27").copyText, "LumaView2 27")
         XCTAssertNil(LumaAboutVersion(version: nil, build: nil).copyText)
-        XCTAssertEqual(LumaViewProjectLinks.developer.absoluteString, "https://github.com/ixiehao")
+        XCTAssertEqual(LumaViewProjectLinks.developer.absoluteString, "https://github.com/emotionalKode")
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.lumaView.licenseText()).contains("Copyright (c) 2026 Xie Hao"))
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.tablerIcons.licenseText()).contains("Paweł Kuna"))
     }
@@ -2615,26 +2615,23 @@ final class LumaViewCoreTests: XCTestCase {
         let version = LumaAboutVersion(bundle: .main)
         let versionNumber = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
         let buildNumber = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
-        let expected = "LumaView " + versionNumber + (buildNumber == versionNumber ? "" : " (\(buildNumber))")
+        let expected = "LumaView2 " + versionNumber + (buildNumber == versionNumber ? "" : " (\(buildNumber))")
         try press(.copyVersion, code: 49, text: " ")
         XCTAssertEqual(version.copyText, expected)
         XCTAssertEqual(clipboard.string(forType: .string), expected)
 
-        for (language, path) in [
-            (AppLanguage.english, ""), (.chinese, "zh/"), (.french, "fr/"),
-            (.russian, "ru/"), (.spanish, "es/"), (.japanese, "ja/"), (.korean, "ko/")
-        ] {
+        for language in [AppLanguage.english, .chinese, .french, .russian, .spanish, .japanese, .korean] {
             window.applyPreferences(localization: L10n(language: language), appearance: .light)
             try press(.website)
-            XCTAssertEqual(openedURLs.last?.absoluteString, "https://ixiehao.github.io/LumaView/" + path)
+            XCTAssertEqual(openedURLs.last?.absoluteString, "https://github.com/emotionalKode/LumaView2")
         }
         try press(.source)
         try press(.reportIssue)
         try press(.developer)
         XCTAssertEqual(openedURLs.suffix(3).map(\.absoluteString), [
-            "https://github.com/ixiehao/LumaView",
-            "https://github.com/ixiehao/LumaView/issues/new/choose",
-            "https://github.com/ixiehao"
+            "https://github.com/emotionalKode/LumaView2",
+            "https://github.com/emotionalKode/LumaView2/issues/new/choose",
+            "https://github.com/emotionalKode"
         ])
         XCTAssertEqual(openedURLs.count, 10)
         XCTAssertFalse(window.isVisible)
@@ -2685,10 +2682,9 @@ final class LumaViewCoreTests: XCTestCase {
 
     func testLanguageMenusAndLocalizedWebsiteUseTheSameSupportedChoices() {
         XCTAssertEqual(AppLanguage.menuOrder, [.automatic, .english, .chinese, .french, .russian, .spanish, .japanese, .korean])
-        let routes: [(AppLanguage, String)] = [(.english, ""), (.chinese, "zh/"), (.french, "fr/"),
-            (.russian, "ru/"), (.spanish, "es/"), (.japanese, "ja/"), (.korean, "ko/")]
-        for (language, route) in routes {
-            XCTAssertEqual(LumaViewProjectLinks.website(for: language).absoluteString, "https://ixiehao.github.io/LumaView/" + route)
+        for language in [AppLanguage.english, .chinese, .french, .russian, .spanish, .japanese, .korean] {
+            XCTAssertEqual(LumaViewProjectLinks.website(for: language),
+                           URL(string: "https://github.com/emotionalKode/LumaView2")!)
             let l = L10n(language: language)
             XCTAssertEqual(l.languageName(.automatic), l.text("language.followSystem"))
             XCTAssertEqual(l.languageName(.chinese), "简体中文")
@@ -2970,30 +2966,30 @@ final class LumaViewCoreTests: XCTestCase {
         let installed = try XCTUnwrap(ReleaseVersion(tag: "1.2.1"))
         let release = GitHubRelease(
             tagName: "v1.3.0",
-            htmlURL: try XCTUnwrap(URL(string: "https://github.com/ixiehao/LumaView/releases/tag/v1.3.0")),
+            htmlURL: try XCTUnwrap(URL(string: "https://github.com/emotionalKode/LumaView2/releases/tag/v1.3.0")),
             draft: false,
             prerelease: false
         )
 
-        XCTAssertEqual(release.update(newerThan: installed, expectedRepositoryPath: "ixiehao/LumaView")?.version, "v1.3.0")
+        XCTAssertEqual(release.update(newerThan: installed, expectedRepositoryPath: "emotionalKode/LumaView2")?.version, "v1.3.0")
         XCTAssertNil(GitHubRelease(
             tagName: "v9.0.0",
             htmlURL: try XCTUnwrap(URL(string: "https://github.com/other/LumaView/releases/tag/v9.0.0")),
             draft: false,
             prerelease: false
-        ).update(newerThan: installed, expectedRepositoryPath: "ixiehao/LumaView"))
+        ).update(newerThan: installed, expectedRepositoryPath: "emotionalKode/LumaView2"))
         XCTAssertNil(GitHubRelease(
             tagName: "v1.4.0",
-            htmlURL: try XCTUnwrap(URL(string: "https://github.com/ixiehao/LumaView/releases/tag/v1.4.0")),
+            htmlURL: try XCTUnwrap(URL(string: "https://github.com/emotionalKode/LumaView2/releases/tag/v1.4.0")),
             draft: false,
             prerelease: true
-        ).update(newerThan: installed, expectedRepositoryPath: "ixiehao/LumaView"))
+        ).update(newerThan: installed, expectedRepositoryPath: "emotionalKode/LumaView2"))
         XCTAssertNil(GitHubRelease(
             tagName: "1.2.1",
-            htmlURL: try XCTUnwrap(URL(string: "https://github.com/ixiehao/LumaView/releases/tag/v1.2.1")),
+            htmlURL: try XCTUnwrap(URL(string: "https://github.com/emotionalKode/LumaView2/releases/tag/v1.2.1")),
             draft: false,
             prerelease: false
-        ).update(newerThan: installed, expectedRepositoryPath: "ixiehao/LumaView"))
+        ).update(newerThan: installed, expectedRepositoryPath: "emotionalKode/LumaView2"))
     }
 
     @MainActor
@@ -3009,7 +3005,7 @@ final class LumaViewCoreTests: XCTestCase {
         await checker.checkForUpdate(force: true, announceResult: true)
         XCTAssertEqual(checker.notice, .available)
         XCTAssertEqual(checker.availableUpdate?.version, "v1.3.2")
-        XCTAssertEqual(checker.availableUpdate?.downloadURL.absoluteString, "https://github.com/ixiehao/LumaView/releases/tag/v1.3.2")
+        XCTAssertEqual(checker.availableUpdate?.downloadURL.absoluteString, "https://github.com/emotionalKode/LumaView2/releases/tag/v1.3.2")
     }
 
     @MainActor
@@ -3046,7 +3042,7 @@ final class LumaViewCoreTests: XCTestCase {
         var acceptsURL = false
         let checker = UpdateChecker(currentVersion: ReleaseVersion(tag: "1.0.0"), session: session,
             defaults: defaults, openURL: { url in
-                XCTAssertEqual(url.absoluteString, "https://github.com/ixiehao/LumaView/releases/tag/v1.3.2")
+                XCTAssertEqual(url.absoluteString, "https://github.com/emotionalKode/LumaView2/releases/tag/v1.3.2")
                 events.append("open")
                 return acceptsURL
             }, quitApplication: { events.append("quit") })
@@ -4074,7 +4070,7 @@ final class LumaViewCoreTests: XCTestCase {
 }
 
 private class UpdateFallbackURLProtocol: URLProtocol {
-    class var resultURL: URL { URL(string: "https://github.com/ixiehao/LumaView/releases/tag/v1.3.2")! }
+    class var resultURL: URL { URL(string: "https://github.com/emotionalKode/LumaView2/releases/tag/v1.3.2")! }
     class var apiBody: Data? { nil }
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -4112,7 +4108,7 @@ private final class UpdateCheckURLProtocol: URLProtocol {
     override func startLoading() {
         Self.counter.increment()
 
-        let body = Data(#"{"tag_name":"v1.2.1","html_url":"https://github.com/ixiehao/LumaView/releases/tag/v1.2.1","draft":false,"prerelease":false}"#.utf8)
+        let body = Data(#"{"tag_name":"v1.2.1","html_url":"https://github.com/emotionalKode/LumaView2/releases/tag/v1.2.1","draft":false,"prerelease":false}"#.utf8)
         let response = HTTPURLResponse(
             url: request.url!,
             statusCode: request.url?.path == "/fail" ? 503 : 200,

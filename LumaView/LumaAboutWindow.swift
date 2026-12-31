@@ -20,12 +20,12 @@ struct LumaAboutVersion {
     }
 
     var copyText: String? {
-        number.map { "LumaView \($0)" + (build.map { " (\($0))" } ?? "") }
+        number.map { "LumaView2 \($0)" + (build.map { " (\($0))" } ?? "") }
     }
 }
 
 enum LumaAboutLicense: String, CaseIterable, Identifiable {
-    case lumaView = "LumaView"
+    case lumaView = "LumaView2"
     case tablerIcons = "Tabler Icons"
 
     var id: Self { self }
@@ -147,7 +147,7 @@ private struct LumaAboutView: View {
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 64, height: 64)
                     .accessibilityHidden(true)
-                Text("LumaView")
+                Text("LumaView2")
                     .font(.system(size: 24, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
                 if let number = version.number, let copyText = version.copyText {
@@ -170,7 +170,7 @@ private struct LumaAboutView: View {
                 HStack(spacing: 4) {
                     Text(localization.text("about.developer"))
                         .foregroundStyle(.secondary)
-                    projectLink("about.developer", label: "ixiehao", control: .developer)
+                    projectLink("about.developer", label: "emotionalKode", control: .developer)
                 }
                 Spacer(minLength: 0)
                 Button(localization.text("about.license")) { actions.showingLicenses = true }

@@ -28,17 +28,17 @@ final class LumaViewLaunchTests: XCTestCase {
     @MainActor
     func testAboutMenuCopiesBundledVersionAndShowsOfflineLicenses() throws {
         let app = launchApp()
-        let menu = app.menuBars.menuBarItems["LumaView"]
+        let menu = app.menuBars.menuBarItems["LumaView2"]
         menu.click()
-        menu.menuItems["About LumaView"].click()
+        menu.menuItems["About LumaView2"].click()
 
-        let about = app.windows["About LumaView"]
+        let about = app.windows["About LumaView2"]
         XCTAssertTrue(about.waitForExistence(timeout: 5))
         let version = about.staticTexts["about.version"]
         XCTAssertTrue(version.exists)
         let versionText = try XCTUnwrap([version.value as? String, version.label].compactMap { $0 }
             .first { $0.hasPrefix("Version ") })
-        let expected = "LumaView " + versionText.dropFirst("Version ".count)
+        let expected = "LumaView2 " + versionText.dropFirst("Version ".count)
         let pasteboard = NSPasteboard.general
         let previous = (pasteboard.pasteboardItems ?? []).map { item in
             let snapshot = NSPasteboardItem()
@@ -809,7 +809,7 @@ final class LumaViewLaunchTests: XCTestCase {
 
         // This test checks settings-driven localization, not punctuation-key
         // injection, which depends on the host's active input source.
-        app.menuBars.menuBarItems["LumaView"].click()
+        app.menuBars.menuBarItems["LumaView2"].click()
         let settings = app.menuItems.matching(NSPredicate(
             format: "title IN %@ OR label IN %@", ["Settings…", "Preferences…"], ["Settings…", "Preferences…"]
         )).firstMatch

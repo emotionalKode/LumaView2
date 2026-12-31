@@ -249,7 +249,7 @@ struct DefaultApplicationsPane: View {
                                 Text(format.extensions)
                                     .foregroundStyle(.secondary)
                                     .frame(width: extensionWidth, alignment: .leading)
-                                Text(model.isAnotherCopy(format) ? l.text("defaults.otherCopy", model.applicationName(for: format) ?? "LumaView") : (model.applicationName(for: format) ?? l.text("defaults.none")))
+                                Text(model.isAnotherCopy(format) ? l.text("defaults.otherCopy", model.applicationName(for: format) ?? "LumaView2") : (model.applicationName(for: format) ?? l.text("defaults.none")))
                                     .lineLimit(1).truncationMode(.middle)
                                     .help(model.applicationDetails(for: format) ?? l.text("defaults.none"))
                             }

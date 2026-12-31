@@ -620,7 +620,7 @@ final class ImageBrowserStore: ObservableObject {
         return "\(selectedIndex + 1) / \(files.count)"
     }
 
-    var windowTitle: String { selectedFile?.name ?? "LumaView" }
+    var windowTitle: String { selectedFile?.name ?? "LumaView2" }
 
     // Rendering, folder discovery and printing finish independently. A successful
     // decode must not erase an unreadable-folder warning or print progress.
@@ -638,7 +638,7 @@ final class ImageBrowserStore: ObservableObject {
         let position = hasMultiplePDFPages ? l.text("pdf.pagePosition", pdfPageIndex + 1, pdfPageCount) : folderPosition(l)
         let parts = [selectedFile?.name, selectedFile == nil ? nil : position, displayStatusMessage(l)]
             .compactMap { $0 }
-        return parts.isEmpty ? "LumaView" : parts.joined(separator: ", ")
+        return parts.isEmpty ? "LumaView2" : parts.joined(separator: ", ")
     }
 
     func folderPosition(_ l: L10n) -> String {

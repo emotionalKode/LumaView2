@@ -1,4 +1,4 @@
-"settings.title" = "LumaView設定";
+"settings.title" = "LumaView2設定";
 "app.appearance" = "外観";
 "app.language" = "言語";
 "language.automatic" = "システム設定に従う";
@@ -22,7 +22,7 @@
 "settings.windowSizeUnit" = "pt";
 "settings.windowSizeHelp" = "スライダーをドラッグすると、現在の比率で幅と高さをまとめて調整できます。下の欄で正確なサイズも入力できます。画面に収まらない場合は自動的に調整されます。";
 "settings.updatePrivacy" = "GitHub で新しいバージョンを確認します。";
-"about.menu" = "LumaViewについて";
+"about.menu" = "LumaView2について";
 "about.description" = "Mac で画像を閲覧・拡大・比較できます。";
 "about.developer" = "開発者";
 "about.website" = "公式サイト";
@@ -34,13 +34,13 @@
 "about.copyVersion" = "バージョンをコピー";
 "about.versionCopied" = "コピー済み";
 "about.licenseUnavailable" = "同梱のライセンス文書を読み込めません。";
-"about.project" = "GitHubでLumaViewを見る";
+"about.project" = "GitHubでLumaView2を見る";
 "about.feedback" = "GitHubで問題を報告";
-"update.available" = "LumaView %@ が利用可能です。";
+"update.available" = "LumaView2 %@ が利用可能です。";
 "update.menu.available" = "新しいバージョン %@ を表示";
 "update.menu.check" = "アップデートを確認…";
 "update.check.title" = "ソフトウェア・アップデート";
-"update.check.upToDate" = "LumaViewは最新です。";
+"update.check.upToDate" = "LumaView2は最新です。";
 "update.check.unavailable" = "アップデートを確認できませんでした。しばらくしてからもう一度お試しください。";
 "button.ok" = "OK";
 "menu.browse" = "ブラウズ";
@@ -98,12 +98,12 @@
 "metadata.focalLength" = "焦点距離";
 "metadata.shutterCount" = "シャッター回数";
 "metadata.noExif" = "この画像にはEXIF情報がありません。";
-"system.item.about" = "LumaViewについて";
+"system.item.about" = "LumaView2について";
 "system.item.services" = "サービス";
-"system.item.hideApp" = "LumaViewを隠す";
+"system.item.hideApp" = "LumaView2を隠す";
 "system.item.hideOthers" = "ほかを隠す";
 "system.item.showAll" = "すべてを表示";
-"system.item.quit" = "LumaViewを終了";
+"system.item.quit" = "LumaView2を終了";
 "system.item.close" = "閉じる";
 "system.item.save" = "保存";
 "system.item.duplicate" = "複製";
@@ -129,7 +129,7 @@
 "system.item.minimize" = "しまう";
 "system.item.zoom" = "拡大/縮小";
 "system.item.bringAllToFront" = "すべてを手前に移動";
-"system.item.help" = "LumaViewヘルプ";
+"system.item.help" = "LumaView2ヘルプ";
 "system.item.settings" = "設定…";
 "system.item.showTabBar" = "タブバーを表示";
 "system.item.hideTabBar" = "タブバーを非表示";
@@ -144,7 +144,7 @@
 "metadata.pageSize" = "ページサイズ";
 "settings.general" = "一般";
 "settings.defaultApplications" = "デフォルトのアプリ";
-"defaults.description" = "LumaView で標準で開くファイル形式を選んでください。";
+"defaults.description" = "LumaView2 で標準で開くファイル形式を選んでください。";
 "defaults.format" = "ファイル形式";
 "defaults.extensions" = "拡張子";
 "defaults.currentApplication" = "現在のアプリ";
@@ -152,7 +152,7 @@
 "defaults.selectImages" = "画像をすべて選択";
 "defaults.clear" = "選択を解除";
 "defaults.apply" = "デフォルトに設定";
-"defaults.installFirst" = "先に LumaView を「アプリケーション」に移動してください。";
+"defaults.installFirst" = "先に LumaView2 を「アプリケーション」に移動してください。";
 "defaults.applied" = "%d 種類のファイル形式を設定しました。";
 "defaults.failed" = "設定できませんでした：%@。再試行するか、Finder の「情報を見る」で変更してください。";
 "defaults.cancelled" = "キャンセルしました。適用済みの変更は保持されます。";
@@ -186,9 +186,9 @@
 
 "button.downloadAndQuit" = "ダウンロードへ進んで終了";
 
-"update.quitHint" = "ダウンロードページを開いてから LumaView を終了し、すべての閲覧ウインドウを閉じます。終了後にアプリを置き換えてください。";
+"update.quitHint" = "ダウンロードページを開いてから LumaView2 を終了し、すべての閲覧ウインドウを閉じます。終了後にアプリを置き換えてください。";
 
-"update.downloadUnavailable" = "ダウンロードページを開けませんでした。LumaView は終了しません。もう一度お試しください。";
+"update.downloadUnavailable" = "ダウンロードページを開けませんでした。LumaView2 は終了しません。もう一度お試しください。";
 "language.followSystem" = "システムに従う";
 
 "menu.openNewWindowsTitle" = "新規ウインドウで開く";

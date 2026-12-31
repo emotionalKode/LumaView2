@@ -6,7 +6,9 @@
 
 > **个人二开说明：** 本仓库是 `ixiehao/LumaView` 的开发 Fork。相对原版新增的
 > 触控板手势、可配置画布、统一窗口、首尾边界反馈和图片切换动画详见
-> [相对原版的改动](FORK_CHANGES.md)。
+> [相对原版的改动](FORK_CHANGES.md)。二开版本以 **LumaView2** 独立发布，Bundle ID
+> 为 `com.emotionalkode.lumaview2`。下方下载链接和网站属于**原版 2.0.1**，
+> 不是本 Fork 的未公证预览构建。
 
 打开图片或文件夹，用方向键翻图，常用操作顺手就能找到。
 

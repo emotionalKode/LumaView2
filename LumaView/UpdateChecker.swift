@@ -78,8 +78,8 @@ enum UpdateCheckNotice: Equatable {
 /// the project is published; the app validates every returned download link
 /// against this exact repository before making it clickable.
 enum LumaViewProjectLinks {
-    static let developer = URL(string: "https://github.com/ixiehao")!
-    static let repositorySlug = "ixiehao/LumaView"
+    static let developer = URL(string: "https://github.com/emotionalKode")!
+    static let repositorySlug = "emotionalKode/LumaView2"
     static let repository = URL(string: "https://github.com/\(repositorySlug)")!
     static let issues = URL(string: "https://github.com/\(repositorySlug)/issues/new/choose")!
     static let releases = URL(string: "https://github.com/\(repositorySlug)/releases")!
@@ -87,11 +87,9 @@ enum LumaViewProjectLinks {
     static let latestReleasePage = URL(string: "https://github.com/\(repositorySlug)/releases/latest")!
 
     static func website(for language: AppLanguage) -> URL {
-        let root = "https://ixiehao.github.io/LumaView/"
-        let language = language.resolvedLanguage
-        if language == .english { return URL(string: root)! }
-        let route = language == .chinese ? "zh" : language.localizationCode ?? "en"
-        return URL(string: root + route + "/")!
+        // The fork has no separate localized website; keep project links
+        // inside the fork instead of sending users to the upstream product.
+        repository
     }
 }
 
@@ -179,7 +177,7 @@ final class UpdateChecker: ObservableObject {
 
         var request = URLRequest(url: releaseURL)
         request.timeoutInterval = 10
-        request.setValue("LumaView update checker", forHTTPHeaderField: "User-Agent")
+        request.setValue("LumaView2 update checker", forHTTPHeaderField: "User-Agent")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
 
         do {
@@ -203,7 +201,7 @@ final class UpdateChecker: ObservableObject {
         var fallback = URLRequest(url: LumaViewProjectLinks.latestReleasePage)
         fallback.httpMethod = "HEAD"
         fallback.timeoutInterval = 10
-        fallback.setValue("LumaView update checker", forHTTPHeaderField: "User-Agent")
+        fallback.setValue("LumaView2 update checker", forHTTPHeaderField: "User-Agent")
         do {
             let (_, response) = try await session.data(for: fallback)
             guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode),
