@@ -32,10 +32,6 @@ class LumaDocumentWindow: NSWindow {
 
     func moveSelectedFileToTrash(_ l: L10n) {
         guard attachedSheet == nil, let selection = browser?.trashSelection else { return }
-        if trashNoticeDefaults.bool(forKey: "luma.trashNoticeAccepted") {
-            trashFile(selection, localization: l)
-            return
-        }
         let alert = NSAlert()
         alert.messageText = l.text("trash.confirmTitle")
         alert.informativeText = l.text("trash.confirmMessage", selection.url.lastPathComponent)
@@ -55,12 +51,21 @@ class LumaDocumentWindow: NSWindow {
         // A sheet can outlive its original selection or document window.
         guard browser?.trashSelection == selection else { return }
         Task { [weak self, weak browser] in
-            guard let browser else { return }
+            guard let browser, browser.beginTrashAnimation(for: selection) else { return }
             do {
-                if try await browser.moveSelectedFileToTrash(selection) != nil {
-                    self?.trashNoticeDefaults.set(true, forKey: "luma.trashNoticeAccepted")
+                // Let the native opacity/scale transition become visible before
+                // the file operation removes the selection. The view continues
+                // to follow Reduce Motion while this fixed beat stays short.
+                do { try await Task.sleep(nanoseconds: 160_000_000) }
+                catch {
+                    browser.endTrashAnimation(for: selection)
+                    return
                 }
+                let location = try await browser.moveSelectedFileToTrash(selection)
+                browser.endTrashAnimation(for: selection)
+                if location != nil { NSSound.beep() }
             } catch {
+                browser.endTrashAnimation(for: selection)
                 guard let self, browser.trashSelection == selection else { return }
                 let changed = error is TrashSelectionChanged
                 if changed { browser.requestOpen(selection.url) }

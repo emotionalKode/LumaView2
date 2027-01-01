@@ -1034,8 +1034,6 @@ private enum LumaViewToolbarIdentifier {
 
     static let defaultItems: [NSToolbarItem.Identifier] = [
         .flexibleSpace,
-        moveToTrash,
-        .flexibleSpace,
         previous,
         next,
         .space,
@@ -1045,6 +1043,8 @@ private enum LumaViewToolbarIdentifier {
         .space,
         rotateLeft,
         rotateRight,
+        .space,
+        moveToTrash,
         .space,
         information
     ]
@@ -1477,11 +1477,6 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         toolbar.allowsUserCustomization = false
         toolbar.autosavesConfiguration = false
         toolbar.displayMode = .iconOnly
-        if #available(macOS 13.0, *) {
-            // AppKit centers these items against the window itself, independent
-            // of the differing widths of the brand accessory and right groups.
-            toolbar.centeredItemIdentifiers = [LumaViewToolbarIdentifier.moveToTrash]
-        }
         return toolbar
     }
 

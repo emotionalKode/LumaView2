@@ -15,6 +15,28 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.4.0 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Align the red Move to Trash toolbar button with the native controls on the
+  right, immediately before Image Information.
+- Require an explicit confirmation for every Move to Trash action. Previously
+  saved acceptance preferences no longer skip the prompt.
+- Animate confirmed removal with a 160 ms fade and subtle scale-down, then use
+  the existing next-image transition. Reduced Motion keeps only the fade.
+- Play the user's configured macOS alert sound after the file has successfully
+  moved to Trash. Failed operations restore the image without a success sound.
+
+### 简体中文
+
+- 将红色“移到废纸篓”按钮移到右侧原生工具组，与信息按钮等控件保持一致。
+- 每次删除都必须重新确认，不再因历史偏好而自动跳过提示。
+- 确认后用 160 ms 淡出和轻微缩小表示删除；开启“降低动态效果”时只淡出，随后沿用下一张图片的切换动画。
+- 文件成功进入废纸篓后播放用户设置的 macOS 系统提示音；失败时恢复图片且不播放成功音效。
+
 ## LumaView2 1.3.3 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

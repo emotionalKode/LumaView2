@@ -531,6 +531,10 @@ final class ImageBrowserStore: ObservableObject {
     ) as? Bool ?? true
     @Published private(set) var isScanning = false
     @Published private(set) var isPreparingPrint = false
+    /// The selected file currently running the pre-trash fade/collapse.
+    /// Keeping the full selection lets the canvas animate only that document
+    /// and lets a failed trash operation restore it without ambiguity.
+    @Published private(set) var trashAnimatingSelection: TrashSelection?
     /// A minimised or occluded AppKit window should not pin a full-resolution
     /// SwiftUI canvas. Its selected file and navigation state stay available.
     @Published private(set) var isCanvasRenderingSuspended = false
@@ -598,12 +602,23 @@ final class ImageBrowserStore: ObservableObject {
     }
 
     var selectedURL: URL? { selectedFile?.url }
-    var canMoveToTrash: Bool { trashSelection != nil }
+    var canMoveToTrash: Bool { trashAnimatingSelection == nil && trashSelection != nil }
     var trashSelection: TrashSelection? {
         guard !isScanning, let displayedTrashSelection,
               displayedTrashSelection.generation == selectionGeneration,
               displayedTrashSelection.url == selectedURL else { return nil }
         return displayedTrashSelection
+    }
+
+    func beginTrashAnimation(for selection: TrashSelection) -> Bool {
+        guard trashAnimatingSelection == nil, trashSelection == selection else { return false }
+        trashAnimatingSelection = selection
+        return true
+    }
+
+    func endTrashAnimation(for selection: TrashSelection) {
+        guard trashAnimatingSelection == selection else { return }
+        trashAnimatingSelection = nil
     }
 
     func reportDisplayedFingerprint(_ fingerprint: String?) {

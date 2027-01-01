@@ -192,6 +192,11 @@ struct ImageCanvasView: View {
                 isSuspended: renderTask.isSuspended
             )
             let isCurrentImage = presentedFrame?.matches(request) == true
+            let isTrashAnimating = presentedFrame.map {
+                browser.trashAnimatingSelection == browser.trashSelection
+                    && browser.trashSelection?.url == $0.request.url
+                    && browser.trashSelection?.generation == $0.request.selectionGeneration
+            } ?? false
             // Keep the local value distinct from the helper method. Swift 5.10
             // otherwise resolves the name to itself inside `flatMap`, which
             // breaks a documented Xcode 15 source build.
@@ -232,6 +237,14 @@ struct ImageCanvasView: View {
                     )
                     .allowsHitTesting(isCurrentImage)
                     .accessibilityHidden(!isCurrentImage)
+                    .opacity(isTrashAnimating ? 0 : 1)
+                    .scaleEffect(isTrashAnimating && !reduceAnimationMotion ? 0.96 : 1)
+                    .animation(
+                        reduceAnimationMotion
+                            ? .easeOut(duration: 0.14)
+                            : .easeOut(duration: 0.16),
+                        value: isTrashAnimating
+                    )
                 } else if browser.isScanning && browser.selectedURL == nil {
                     ProgressView(l.text("status.indexingFolder"))
                 } else if isLoading || (browser.selectedURL != nil && !browser.imageLoadFailed) {

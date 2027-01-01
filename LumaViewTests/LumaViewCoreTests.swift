@@ -238,7 +238,7 @@ final class LumaViewCoreTests: XCTestCase {
     }
 
     @MainActor
-    func testFirstTrashNoticeCanBeCancelledAndCannotDeleteAChangedSelection() async throws {
+    func testTrashNoticeAlwaysAppearsCanBeCancelledAndCannotDeleteAChangedSelection() async throws {
         let a = directory.appendingPathComponent("a.png"), b = directory.appendingPathComponent("b.png")
         try Data([0]).write(to: a); try Data([0]).write(to: b)
         let store = ImageBrowserStore()
@@ -254,8 +254,9 @@ final class LumaViewCoreTests: XCTestCase {
         window.trashNoticeDefaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { window.trashNoticeDefaults.removePersistentDomain(forName: suite); window.close() }
         let l = L10n(language: .english)
+        window.trashNoticeDefaults.set(true, forKey: "luma.trashNoticeAccepted")
         window.moveSelectedFileToTrash(l)
-        XCTAssertEqual(window.alerts.count, 1)
+        XCTAssertEqual(window.alerts.count, 1, "A legacy acceptance flag must not suppress confirmation")
         XCTAssertTrue(window.alerts[0].informativeText.contains("a.png"))
         window.response?(.alertSecondButtonReturn)
         XCTAssertFalse(window.trashNoticeDefaults.bool(forKey: "luma.trashNoticeAccepted"))
