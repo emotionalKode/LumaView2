@@ -15,6 +15,25 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.4.2 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Fix the 1.4.1 HDR monitoring regression that could leave an HDR photo stuck
+  on “Display unavailable” after opening Image Information, menus or another
+  temporary key window.
+- Continue observing EDR availability for every active, visible and
+  non-minimized document window, even while a popover temporarily owns
+  keyboard focus. Headroom recovery and SDR fallback still invalidate cached
+  Metal drawables automatically.
+
+### 简体中文
+
+- 修复 1.4.1 中打开图片信息、菜单或其他临时主窗口后，HDR 图片一直停留在“显示器不可用”的监控回归。
+- 只要应用活跃、文档窗口可见且未最小化，即使浮层暂时持有键盘焦点也会继续检测 EDR 可用性；headroom 恢复或降回 SDR 时仍会自动清除 Metal 缓存并重绘。
+
 ## LumaView2 1.4.1 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

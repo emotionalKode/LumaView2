@@ -419,10 +419,12 @@ final class TrackpadImageView: NSView {
         guard hdrPhoto?.allowsHDR == true,
               NSApp.isActive,
               let window,
-              window.isKeyWindow,
               window.isVisible,
-              !window.isMiniaturized,
-              window.occlusionState.contains(.visible) else { return false }
+              !window.isMiniaturized else { return false }
+        // Do not require key-window or occlusion state here. Popovers, menus
+        // and short activation transitions can temporarily invalidate both
+        // while the document is still on screen. Stopping the monitor at that
+        // point leaves a stale SDR fallback even after headroom recovers.
         return true
     }
 
