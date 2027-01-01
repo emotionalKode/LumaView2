@@ -43,9 +43,13 @@ jobs:
           LUMAVIEW_STRICT_WARNINGS: ${{ inputs.strict_warnings && '1' || '0' }}
           LUMAVIEW_TEST_SCOPE: ${{ inputs.test_scope || 'core' }}
         run: |
-          if ./Scripts/validate-project.sh > "$RUNNER_TEMP/lumaview-verify.log" 2>&1; then
+          log="$RUNNER_TEMP/lumaview-verify.log"
+          if ./Scripts/validate-project.sh > "$log" 2>&1; then
             echo "Native ${{ matrix.arch }} verification passed." >> "$GITHUB_STEP_SUMMARY"
           else
+            echo "::group::Verification log (last 200 lines)"
+            tail -n 200 "$log"
+            echo "::endgroup::"
             echo "Native ${{ matrix.arch }} verification failed. See the QA guide for the local reproduction command." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi

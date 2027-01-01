@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synchronize the public download references for an already published release."""
+"""Synchronize the inherited LumaView website's public download references."""
 import argparse
 from collections import Counter
 import json
@@ -11,7 +11,6 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
-READMES = ('README.md', 'README.zh-CN.md', 'README.ja.md')
 CONTENT = 'website/content.json'
 HTML = 'website/index.html'
 LANGUAGES = {'en', 'zh', 'fr', 'ru', 'es', 'ja', 'ko'}
@@ -37,7 +36,7 @@ def version_tuple(version):
 
 
 def read_sources(root):
-    return {name: (root / name).read_text(encoding='utf-8') for name in (*READMES, CONTENT, HTML)}
+    return {name: (root / name).read_text(encoding='utf-8') for name in (CONTENT, HTML)}
 
 
 def inspect_sources(sources):
@@ -63,24 +62,6 @@ def inspect_sources(sources):
             'Structured data must list exactly the available downloads for the displayed version.')
     available_versions = {asset['version'] for asset in downloads.values()}
 
-    expected = Counter({asset[0]: 1 for asset in downloads.values()})
-    for name in READMES:
-        readme = sources[name]
-        # Validate both the headline and installation instructions independently.
-        lines = [line for line in readme.splitlines() if DOWNLOAD_PREFIX in line]
-        require(len(lines) == 2, f'{name}: expected a download headline and installation step.')
-        require(re.search(r'LumaView ' + re.escape(version) + r'(?![\d.])', lines[0]),
-                f'{name}: download headline version differs from the website.')
-        for line in lines:
-            urls = re.findall(re.escape(DOWNLOAD_PREFIX) + r'[^)\s]+', line)
-            require(Counter(urls) == expected, f'{name}: download links differ from website buttons.')
-            mentions = set(re.findall(r'(?<![\d.])' + VERSION + r'(?![\d.])', line))
-            require(mentions <= available_versions, f'{name}: download text references an unavailable version.')
-        for line in readme.splitlines():
-            if 'Developer ID' in line and 'LumaView' in line:
-                mentions = set(re.findall(r'(?<![\d.])' + VERSION + r'(?![\d.])', line))
-                require(mentions <= available_versions, f'{name}: signing text references an unavailable version.')
-
     content = json.loads(sources[CONTENT])
     require(set(content) == LANGUAGES, 'Expected all seven website languages.')
     for lang, copy in content.items():
@@ -102,21 +83,13 @@ def update_sources(sources, target):
             'The current downloads have different versions or signing states. Update the release copy manually.')
 
     updated = dict(sources)
-    # Only current release URLs, headings and signing text are versioned here.
-    # References to older releases (including the preview installation guide) remain valid.
-    for name in (*READMES, HTML):
-        value = updated[name]
-        for asset in downloads.values():
-            value = value.replace(asset[0], asset[0].replace(current, target))
-        if name == HTML:
-            value = value.replace(f'"softwareVersion": "{current}"', f'"softwareVersion": "{target}"')
-        else:
-            value = '\n'.join(
-                re.sub(r'(?<![\d.])' + re.escape(current) + r'(?![\d.])', target, line)
-                if DOWNLOAD_PREFIX in line or 'Developer ID' in line else line
-                for line in value.split('\n')
-            )
-        updated[name] = value
+    # LumaView2's localized READMEs track its own latest-release downloads and
+    # deliberately do not participate in the inherited upstream website model.
+    value = updated[HTML]
+    for asset in downloads.values():
+        value = value.replace(asset[0], asset[0].replace(current, target))
+    value = value.replace(f'"softwareVersion": "{current}"', f'"softwareVersion": "{target}"')
+    updated[HTML] = value
 
     for copy in content.values():
         for key in RELEASE_COPY:
@@ -127,7 +100,7 @@ def update_sources(sources, target):
 
 
 def regenerate(root, sources, updated):
-    outputs = [*READMES, CONTENT, HTML, 'website/sitemap.xml', 'website/llms.txt', 'website/index.md']
+    outputs = [CONTENT, HTML, 'website/sitemap.xml', 'website/llms.txt', 'website/index.md']
     outputs.extend(f'website/{lang}/index.html' for lang in sorted(LANGUAGES))
     outputs.extend(f'website/{lang}/index.md' for lang in sorted(LANGUAGES - {'en'}))
     baseline = {name: (root / name).read_bytes() if (root / name).exists() else None for name in outputs}
@@ -166,18 +139,18 @@ def main():
         'edit the localized source copy and use --check. No network requests or publishing are performed.'
     ))
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument('--check', action='store_true', help='check README links, architecture, schema and locale versions without writing')
+    group.add_argument('--check', action='store_true', help='check website links, architecture, schema and locale versions without writing')
     group.add_argument('--version', metavar='X.Y.Z', help='update the current paired release and regenerate the website locally')
     args = parser.parse_args()
     try:
         sources = read_sources(ROOT)
         if args.check:
             version, _, _ = inspect_sources(sources)
-            print(f'Public download references checked (v{version}).')
+            print(f'Public website download references checked (v{version}).')
             return
         updated = update_sources(sources, args.version)
         regenerate(ROOT, sources, updated)
-        print(f'Public download references regenerated (v{args.version}).')
+        print(f'Public website download references regenerated (v{args.version}).')
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f'Download references: {error}\n')
 

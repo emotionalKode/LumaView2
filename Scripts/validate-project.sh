@@ -53,10 +53,9 @@ trap cleanup EXIT
 
 cd "$PROJECT_DIR"
 
-# Fast offline regression checks for installer output and public download references.
+# Fast offline regression checks for LumaView2 installer output. The inherited
+# upstream website has its own validation and deployment workflow.
 python3 Scripts/test-packaging.py
-python3 Scripts/update-downloads.py --check
-python3 Scripts/build-website.py --check
 
 # The default hosted unit tests do not drive the desktop. The interactive
 # scheme is for explicitly requested verification on dedicated CI runners.

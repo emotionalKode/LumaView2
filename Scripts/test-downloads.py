@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline regression fixtures for release-reference maintenance."""
+"""Offline regression fixtures for inherited website download references."""
 import json
 from pathlib import Path
 import runpy
@@ -23,11 +23,7 @@ def fixture(split=False, notarized=True):
     intel = url(CURRENT, 'Intel', notarized)
     links = f'[Apple Silicon]({apple}) [Intel]({intel})'
     signing = f'LumaView {CURRENT} uses Developer ID.' if notarized else 'Ad-hoc signing.'
-    sources = {
-        name: f'**LumaView {CURRENT}** — {links}\n\n1. Download {links}\n\n'
-              f'{signing}\n\n[Preview guide](https://github.com/ixiehao/LumaView/blob/v{PREVIEW}/README.md)\n'
-        for name in script['READMES']
-    }
+    sources = {}
     schema = {'softwareVersion': CURRENT, 'downloadUrl': [intel] if split else [apple, intel]}
     sources[script['HTML']] = (
         f'<script id="software-schema">\n{json.dumps(schema, indent=2)}\n</script>\n'
@@ -52,14 +48,13 @@ class DownloadsTests(unittest.TestCase):
         version, _, content = inspect_sources(updated)
         self.assertEqual(version, '2.0.2')
         self.assertTrue(all('2.0.2' in copy['installSigning'] for copy in content.values()))
-        self.assertIn(f'/blob/v{PREVIEW}/', updated['README.md'])
         self.assertEqual(update_sources(updated, '2.0.2'), updated)
         self.assertEqual(inspect_sources(sources)[0], CURRENT)
 
     def test_preview_keeps_asset_names(self):
         updated = update_sources(fixture(notarized=False), '2.0.2')
         self.assertNotIn('-Notarized', updated[script['HTML']])
-        self.assertIn(url('2.0.2', 'AppleSilicon', False), updated['README.md'])
+        self.assertIn(url('2.0.2', 'AppleSilicon', False), updated[script['HTML']])
 
     def test_staggered_release_checks_but_does_not_auto_advance(self):
         source = fixture(split=True)
@@ -71,12 +66,6 @@ class DownloadsTests(unittest.TestCase):
         for version in ('1.9.9', '2.00.2', '2.0.2-beta'):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 update_sources(fixture(), version)
-
-    def test_wrong_readme_architecture(self):
-        source = fixture()
-        source['README.ja.md'] = source['README.ja.md'].replace(url(CURRENT, 'Intel'), url(CURRENT, 'AppleSilicon'))
-        with self.assertRaisesRegex(ValueError, 'download links differ'):
-            inspect_sources(source)
 
     def test_wrong_asset_tag(self):
         source = fixture()
