@@ -3,44 +3,37 @@
 Run the installer scripts on a Mac with Xcode and Python 3.10 or newer. Set
 `PACKAGING_PYTHON` when the preferred Python executable is not on `PATH`.
 
-## Architecture-specific installers
+## Apple Silicon installer
 
 ```sh
 LUMAVIEW_ARCH=arm64 ./Scripts/package-dmg.sh
-LUMAVIEW_ARCH=x86_64 ./Scripts/package-dmg.sh
 ```
 
-These produce `LumaView-<version>-Mac-AppleSilicon.dmg` for Apple Silicon and
-`LumaView-<version>-Mac-Intel.dmg` for Intel, each with a SHA-256 file. Both build
-from the same Swift sources. Only the selected machine-code slice is shipped;
-there is no duplicate architecture-specific UI or image pipeline to maintain.
-`LUMAVIEW_ARCH=universal` remains available and is the default for existing
-automation. The notarized release entry point accepts the same selector.
+This produces `LumaView-<version>-Mac-AppleSilicon.dmg` with a SHA-256 file.
+`arm64` is the default and only supported architecture. Intel and Universal
+builds are rejected before Xcode runs. The notarized release entry point uses
+the same architecture policy.
 
 `Scripts/build-common.sh` owns the architecture list, whole-module `-Osize`
 Release settings, dead-code stripping and minimum-system checks. Both the
-staged app and the app remounted from the DMG must contain exactly the requested
-slices, declare macOS 12.0 in Info.plist and target 12.0 in every Mach-O slice.
+staged app and the app remounted from the DMG must contain exactly the `arm64`
+slice, declare macOS 13.0 in Info.plist and target 13.0 in the Mach-O binary.
 The remounted executable must also match the staged executable byte for byte.
 Size optimization is a build policy, not a measured latency improvement.
 
 ## Validation and future SDKs
 
 ```sh
-# Run on the matching hardware; core mode does not drive the desktop UI.
+# Run on Apple Silicon; core mode does not drive the desktop UI.
 LUMAVIEW_ARCH=arm64 LUMAVIEW_TEST_SCOPE=core ./Scripts/validate-project.sh
-LUMAVIEW_ARCH=x86_64 ./Scripts/validate-project.sh
 
 # With a newly installed supported Xcode selected via DEVELOPER_DIR:
 LUMAVIEW_STRICT_WARNINGS=1 LUMAVIEW_TEST_SCOPE=core ./Scripts/validate-project.sh
 ```
 
-The default test scope is `all` (core and UI). GitHub CI uses `macos-15` for
-Apple Silicon and `macos-15-intel` for Intel, as listed in the
-[GitHub runner documentation](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
-Each job executes native tests and builds its corresponding single-architecture
-Release app. The validation script rejects translated shells and mismatched
-test hosts; cross-compilation or Rosetta execution is not Intel hardware QA.
+GitHub CI uses `macos-15` Apple Silicon runners. The job executes native tests
+and builds the arm64 Release app. The validation script rejects translated
+shells, Intel hosts and Rosetta execution.
 
 Complete Swift concurrency checking is enabled for every scripted build, while
 retaining the project's Swift language version. `LUMAVIEW_STRICT_WARNINGS=1`

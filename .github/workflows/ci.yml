@@ -29,10 +29,8 @@ jobs:
         include:
           - arch: arm64
             runner: macos-15
-          - arch: x86_64
-            runner: macos-15-intel
-    # Each architecture runs background tests on native hardware, then
-    # builds and verifies its own size-optimized Release app.
+    # Run background tests on native Apple Silicon hardware, then build and
+    # verify the arm64 size-optimized Release app.
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Check out source

@@ -6,13 +6,13 @@ set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 source "$PROJECT_DIR/Scripts/build-common.sh"
 TEST_ARCHITECTURE="$(uname -m)"
-if [[ "$LUMAVIEW_ARCH" != "universal" && "$LUMAVIEW_ARCH" != "$TEST_ARCHITECTURE" ]]; then
-  print -u2 "Native $LUMAVIEW_ARCH validation requires a $LUMAVIEW_ARCH host; current process is $TEST_ARCHITECTURE."
+if [[ "$TEST_ARCHITECTURE" != "arm64" ]]; then
+  print -u2 "LumaView2 validation requires an arm64 host; current process is $TEST_ARCHITECTURE."
   exit 64
 fi
-# A translated shell is not evidence of testing on Intel hardware.
+# Rosetta cannot provide native arm64 verification.
 if [[ "$(sysctl -in sysctl.proc_translated 2>/dev/null || true)" == "1" ]]; then
-  print -u2 "Use a native shell for validation. Rosetta execution is not native Intel verification."
+  print -u2 "Use a native arm64 shell for validation. Rosetta execution is not native verification."
   exit 64
 fi
 TEST_SCHEME=LumaView

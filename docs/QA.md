@@ -1,6 +1,6 @@
 # LumaView release and QA gate
 
-Run this checklist before creating Apple Silicon (`arm64`), Intel (`x86_64`), or optional universal release DMGs.
+Run this checklist before creating the Apple Silicon (`arm64`) release package.
 
 - [ ] For the Monterey compatibility build, verify `LSMinimumSystemVersion` and every delivered Mach-O `minos` field are `12.0`. On a real macOS 12 Mac, check launch, opening images/PDFs, page/file navigation, Information, settings, zoom/rotation and printing. Newer-host tests cannot establish old-OS runtime compatibility.
 
@@ -43,10 +43,9 @@ Run this checklist before creating Apple Silicon (`arm64`), Intel (`x86_64`), or
 - [ ] `LICENSE`, `THIRD-PARTY-NOTICES.md`, `PRIVACY.md`, `SECURITY.md`, and `CHANGELOG.md` describe the shipped build accurately.
 - [ ] Marketing version, build number, annotated Git tag, release notes, DMG filename, and SHA-256 agree.
 - [ ] Each internal QA DMG installs on its intended hardware and its contained executable reports exactly the requested architecture(s) with `lipo -archs`.
-- [ ] On an Intel Mac, open a supported image and verify previous/next, zoom, rotation, print, quit, and reopen. Cross-compilation and `lipo` validation do not replace this hardware smoke check.
 - [ ] Before public distribution: Developer ID signature, notarization, stapling, Gatekeeper assessment, and a clean-machine install all pass.
 
-A single-architecture package must contain exactly its named slice. A universal package must contain both `arm64` and `x86_64`; a missing or extra slice fails packaging. Validate each delivered architecture independently.
+The package must contain exactly the `arm64` slice. An Intel or extra slice fails packaging.
 
 ## Camera shutter counts
 

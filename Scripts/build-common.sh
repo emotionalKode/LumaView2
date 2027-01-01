@@ -1,21 +1,13 @@
 #!/bin/zsh
 # Shared build contract for validation and both installer entry points.
 # Source from zsh after setting PROJECT_DIR.
-LUMAVIEW_ARCH="${LUMAVIEW_ARCH:-universal}"
+LUMAVIEW_ARCH="${LUMAVIEW_ARCH:-arm64}"
 case "$LUMAVIEW_ARCH" in
   arm64)
     LUMAVIEW_BUILD_ARCHS=(arm64)
     LUMAVIEW_PACKAGE_PLATFORM=Mac-AppleSilicon
     ;;
-  x86_64)
-    LUMAVIEW_BUILD_ARCHS=(x86_64)
-    LUMAVIEW_PACKAGE_PLATFORM=Mac-Intel
-    ;;
-  universal)
-    LUMAVIEW_BUILD_ARCHS=(arm64 x86_64)
-    LUMAVIEW_PACKAGE_PLATFORM=Mac-Universal
-    ;;
-  *) print -u2 "LUMAVIEW_ARCH must be arm64, x86_64, or universal; got: $LUMAVIEW_ARCH"; exit 64 ;;
+  *) print -u2 "LumaView2 supports arm64 only; got LUMAVIEW_ARCH=$LUMAVIEW_ARCH"; exit 64 ;;
 esac
 
 LUMAVIEW_WARNING_SETTINGS=(SWIFT_STRICT_CONCURRENCY=complete)

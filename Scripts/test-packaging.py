@@ -37,7 +37,7 @@ class PackagingTests(unittest.TestCase):
         self.tools = self.root / "build" / "dmg-tools" / "bin"
         self.tools.mkdir(parents=True)
         self.env = dict(os.environ, PATH=str(self.bin) + os.pathsep + os.environ["PATH"])
-        self.env.update(LUMAVIEW_ARCH="universal", LUMAVIEW_STRICT_WARNINGS="0")
+        self.env.update(LUMAVIEW_ARCH="arm64", LUMAVIEW_STRICT_WARNINGS="0")
         self.env["PACKAGING_PYTHON"] = str(self.bin / "chosen-python")
         self.env["PROBE_MARKER"] = str(self.root / "python-used")
         self.env["FINAL_DMG"] = str(self.output)
@@ -136,11 +136,7 @@ sys.exit(74)  # Stop before any disk-image mounting or publication.
         caller.mkdir()
         marker = self.root / "destination"
         args_file = self.root / "build-arguments.json"
-        for arch, slices, platform in [
-            ("universal", "arm64 x86_64", "Mac-Universal"),
-            ("arm64", "arm64", "Mac-AppleSilicon"),
-            ("x86_64", "x86_64", "Mac-Intel"),
-        ]:
+        for arch, slices, platform in [("arm64", "arm64", "Mac-AppleSilicon")]:
             for name, suffix in [("package-dmg.sh", platform), ("release-notarized-dmg.sh", platform + "-Notarized")]:
                 with self.subTest(script=name, architecture=arch):
                     script = self.root / "Scripts" / name
@@ -171,14 +167,12 @@ sys.exit(74)  # Stop before any disk-image mounting or publication.
         )
 
     def test_package_must_contain_exactly_the_requested_slices(self):
-        for expected, actual, success in [
-            ("arm64", "arm64", True), ("x86_64", "x86_64", True),
-            ("universal", "x86_64 arm64", True),
-            ("arm64", "arm64 x86_64", False), ("x86_64", "arm64", False),
-            ("universal", "arm64", False), ("universal", "arm64 x86_64 arm64e", False),
+        for actual, success in [
+            ("arm64", True), ("arm64 x86_64", False), ("x86_64", False),
+            ("arm64 x86_64 arm64e", False), ("", False),
         ]:
-            with self.subTest(expected=expected, actual=actual):
-                result = self.verify_architecture(expected, actual)
+            with self.subTest(actual=actual):
+                result = self.verify_architecture("arm64", actual)
                 self.assertEqual(result.returncode == 0, success, result.stderr)
 
     def test_minimum_os_is_checked_in_both_plist_and_binary(self):
@@ -208,13 +202,27 @@ sys.exit(74)  # Stop before any disk-image mounting or publication.
         source = Path(__file__).resolve().parent
         marker = self.root / "unexpected-build"
         self.executable(self.bin / "xcodebuild", "Path(os.environ['BUILD_MARKER']).touch()")
-        for name in ["package-dmg.sh", "release-notarized-dmg.sh"]:
-            script = self.root / "Scripts" / name
-            shutil.copyfile(source / name, script)
-            result = subprocess.run(["/bin/zsh", str(script)], capture_output=True, text=True,
-                                    env=dict(self.env, LUMAVIEW_ARCH="invalid", BUILD_MARKER=str(marker)))
-            self.assertEqual(result.returncode, 64, result.stderr)
-            self.assertFalse(marker.exists())
+        for architecture in ["invalid", "x86_64", "universal"]:
+            for name in ["package-dmg.sh", "release-notarized-dmg.sh"]:
+                with self.subTest(architecture=architecture, script=name):
+                    script = self.root / "Scripts" / name
+                    shutil.copyfile(source / name, script)
+                    result = subprocess.run(["/bin/zsh", str(script)], capture_output=True, text=True,
+                                            env=dict(self.env, LUMAVIEW_ARCH=architecture, BUILD_MARKER=str(marker)))
+                    self.assertEqual(result.returncode, 64, result.stderr)
+                    self.assertFalse(marker.exists())
+
+    def test_default_build_architecture_is_arm64(self):
+        environment = dict(self.env)
+        environment.pop("LUMAVIEW_ARCH")
+        result = subprocess.run(
+            ["/bin/zsh", "-eu", "-c",
+             'source "$1"; print -r -- "$LUMAVIEW_ARCH ${(j: :)LUMAVIEW_BUILD_ARCHS} $LUMAVIEW_PACKAGE_PLATFORM"',
+             "check", str(self.root / "Scripts/build-common.sh")],
+            env=environment, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "arm64 arm64 Mac-AppleSilicon")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 # LumaView release procedure
 
-Current builds target **Intel and Apple Silicon Macs** on macOS 13+. New builds support separate `arm64` and `x86_64` installers, with an optional Universal installer. Existing published downloads remain unchanged.
+Current builds target **Apple Silicon Macs (`arm64`)** on macOS 13+. Intel and
+Universal builds are no longer supported. Existing published downloads remain
+unchanged.
 
 There are two deliberately distinct paths:
 
@@ -17,13 +19,10 @@ There are two deliberately distinct paths:
 
 ```sh
 LUMAVIEW_ARCH=arm64 ./Scripts/package-dmg.sh
-LUMAVIEW_ARCH=x86_64 ./Scripts/package-dmg.sh
 ```
 
-This produces `dist/LumaView-<version>-Mac-AppleSilicon.dmg` and
-`dist/LumaView-<version>-Mac-Intel.dmg`, each with its `.sha256` file.
-Use `LUMAVIEW_ARCH=universal` for `LumaView-<version>-Mac-Universal.dmg`. This
-is the default when the variable is omitted. The
+This produces `dist/LumaView-<version>-Mac-AppleSilicon.dmg` and its `.sha256`
+file. `arm64` is the default when the variable is omitted. The
 installer has an original LumaView background, clear drag-to-install guidance,
 and only `LumaView.app` plus an `Applications` shortcut. The script writes its
 Finder presentation deterministically (window, icon locations and image alias),
@@ -40,20 +39,17 @@ Finder-layout guarantees.
 
 Use this only when the project owner explicitly chooses a public preview before
 Developer ID/notarization is available. Run the full test and packaging gate
-from a clean `main` checkout, then upload both generated installers and their checksums to
+from a clean `main` checkout, then upload the generated Apple Silicon installer and its checksum to
 the matching GitHub Release:
 
 - `LumaView-<version>-Mac-AppleSilicon.dmg` and its `.sha256` file
-- `LumaView-<version>-Mac-Intel.dmg` and its `.sha256` file
 
-Optionally include `LumaView-<version>-Mac-Universal.dmg` and its checksum for users
-who need one installer for both architectures. Update website and README download
-choices only when those artifacts are actually released, and label Apple Silicon
-and Intel explicitly.
+Update website and README download choices only when the artifact is actually
+released, and label it as Apple Silicon explicitly.
 
 Keep public release notes concise, in English, Simplified Chinese and Japanese: describe the main features and fixes. Keep installation and distribution details in the linked README and this guide; do not duplicate a signing-status section in release notes. Verify the following before publication:
 
-1. macOS 13+ on both **Intel and Apple Silicon** Macs; each package contains exactly its advertised architecture (both slices for Universal). Confirm the current DMG background, website/README compatibility text and social-preview generator match the version being released; do not advertise the new minimum for an older installer.
+1. macOS 13+ on an **Apple Silicon** Mac; the package contains exactly the `arm64` slice. Confirm the current DMG background, website/README compatibility text and social-preview generator match the version being released; do not advertise the new minimum for an older installer.
 2. Verify the app inside the final DMG with `codesign --verify --deep --strict
    --verbose=2`. The app uses ad-hoc signing and is distributed without Apple
    notarization.
@@ -88,7 +84,6 @@ Prerequisites:
 export DEVELOPER_ID_APPLICATION='Developer ID Application: Your Name (TEAMID)'
 export NOTARYTOOL_PROFILE='your-notary-profile'
 LUMAVIEW_ARCH=arm64 ./Scripts/release-notarized-dmg.sh
-LUMAVIEW_ARCH=x86_64 ./Scripts/release-notarized-dmg.sh
 ```
 
 The script signs the app with hardened runtime and a secure timestamp, signs the DMG with Developer ID and a secure timestamp, verifies the dSYM UUIDs, submits the exact signed DMG, staples it after acceptance, runs `spctl` Gatekeeper assessment, re-mounts the final image, verifies the contained app and Applications shortcut, and writes a matching SHA-256 file. Keep the matching dSYM in the local `Symbols/` directory for crash symbolication. Do not rebuild or modify the bundle after submission.
@@ -97,7 +92,7 @@ It preflights the exact Developer ID identity and the named Keychain
 `notarytool` profile before building anything. A missing identity or profile is
 a release blocker; the script never falls back to an ad-hoc signature.
 
-Before publishing, test the resulting DMG on clean Intel and Apple Silicon Macs with Gatekeeper enabled and retain the notarization submission ID and validation record privately.
+Before publishing, test the resulting DMG on a clean Apple Silicon Mac with Gatekeeper enabled and retain the notarization submission ID and validation record privately.
 
 ## Auditable source identity
 

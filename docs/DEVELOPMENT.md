@@ -13,7 +13,12 @@ Use macOS and Xcode with the SDK required by the checked-in project. Open `LumaV
 
 ## Validation
 
-The current source targets macOS 12.0 Monterey on both Intel and Apple Silicon. Information rows and canvas scrolling use Monterey-compatible layout APIs; settings use a native segmented picker and compact aligned rows on all supported versions. Avoid a text-only TabView inside Settings: the scene promotes it to a tall icon toolbar with empty icon slots. The validation script checks both Mach-O slices and `LSMinimumSystemVersion`, in addition to compiling against the deployment target. Compilation on a newer host does not replace a Monterey hardware smoke test. LumaView 1.3.0 targets macOS 12; the older v1.2.9 download requires macOS 13.
+The current source targets macOS 13.0 on Apple Silicon (`arm64`) only. Intel
+and Universal builds are no longer supported. The validation script checks the
+arm64 Mach-O slice and `LSMinimumSystemVersion`, in addition to compiling
+against the deployment target. Compilation on a newer host does not replace a
+hardware smoke test on a supported Apple Silicon Mac. Historical LumaView
+releases retain their original compatibility notes.
 
 Hosted core tests skip document-window creation in Debug builds. They exercise AppKit/model/decoder code without driving mouse or keyboard. UI tests still require the test window to hold macOS focus, even when every query and screenshot is scoped to LumaView; do not run them unexpectedly on a user's active desktop.
 
@@ -23,7 +28,7 @@ From the repository root:
 ./Scripts/validate-project.sh
 ```
 
-The default gate runs background unit tests and verifies a Release build. The normal Xcode scheme also runs the background suite. The separate `LumaViewInteractive` scheme drives the desktop and is reserved for a dedicated test Mac. GitHub Verify can run it explicitly with `test_scope=all` or `test_scope=fullscreen` on GitHub-hosted runners. CI normally runs native background checks for Apple Silicon and Intel.
+The default gate runs background unit tests and verifies an arm64 Release build. The normal Xcode scheme also runs the background suite. The separate `LumaViewInteractive` scheme drives the desktop and is reserved for a dedicated test Mac. GitHub Verify can run it explicitly with `test_scope=all` or `test_scope=fullscreen` on GitHub-hosted Apple Silicon runners. CI normally runs native background checks for arm64 only.
 
 To append the optional command-line decode, navigation and cache stress harness:
 
@@ -228,4 +233,4 @@ Keep one shared Swift implementation for both CPU architectures. Release packagi
 
 Complete Swift concurrency checking is enabled in the project and scripts. Use `LUMAVIEW_STRICT_WARNINGS=1` for a compiler-warning gate. Shared cache declarations are justified by lock protection or immutable publication; cancelled work must also reject stale completion by identity. Window close cancels operations immediately, rather than waiting for deallocation.
 
-As of 2026-11-06, this review uses Xcode 27.2 / macOS SDK 27.2. Apple's [SDK requirements](https://developer.apple.com/xcode/system-requirements/) do not list a macOS 28 SDK. This is preparation, not a macOS 28 compatibility claim. When that SDK is available, compile with the strict gate, review deprecations and API availability, and rerun native UI/printing/permission tests on the new OS. Keep the macOS 12 deployment target until a separate compatibility decision is made. Cross-compilation or Rosetta tests do not replace Intel and Monterey hardware validation.
+As of 2026-11-06, this review uses Xcode 27.2 / macOS SDK 27.2. Apple's [SDK requirements](https://developer.apple.com/xcode/system-requirements/) do not list a macOS 28 SDK. This is preparation, not a macOS 28 compatibility claim. When that SDK is available, compile with the strict gate, review deprecations and API availability, and rerun native UI/printing/permission tests on the new OS. Keep the macOS 13 deployment target until a separate compatibility decision is made. Cross-compilation or Rosetta tests do not replace validation on Apple Silicon.

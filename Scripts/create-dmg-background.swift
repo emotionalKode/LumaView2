@@ -12,13 +12,10 @@ guard CommandLine.arguments.count == 2 else {
 }
 
 let outputURL = URL(fileURLWithPath: CommandLine.arguments[1])
-let architectureLabel: String
-switch ProcessInfo.processInfo.environment["LUMAVIEW_ARCH"] ?? "universal" {
-case "arm64": architectureLabel = "Apple Silicon"
-case "x86_64": architectureLabel = "Intel"
-case "universal": architectureLabel = "Universal · Intel + Apple Silicon"
-default: throw InstallerArtworkError.invalidArguments
+guard (ProcessInfo.processInfo.environment["LUMAVIEW_ARCH"] ?? "arm64") == "arm64" else {
+    throw InstallerArtworkError.invalidArguments
 }
+let architectureLabel = "Apple Silicon"
 let canvas = NSSize(width: 980, height: 620)
 let canvasRect = NSRect(origin: .zero, size: canvas)
 
