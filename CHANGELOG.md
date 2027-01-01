@@ -15,6 +15,29 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.3.0 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Replace the opaque window backgrounds with native macOS 26 Liquid Glass
+  across the full document window, Settings, and About interfaces.
+- Let the desktop and windows behind LumaView show through the complete window
+  surface while keeping the displayed image itself sharp and unmodified.
+- Move the bottom image/PDF status controls and navigation-boundary notices to
+  native glass. Buttons, pickers, sheets, menus, alerts, and the unified
+  toolbar continue to use their system liquid-glass appearances.
+- Preserve the established opaque windows and material capsules on macOS
+  12–25. The minimum supported system remains macOS 12.
+
+### 简体中文
+
+- 将主看图窗口、设置窗口和关于窗口原本的不透明背景整体替换为 macOS 26 原生液态玻璃。
+- 整个窗口框架可以看到并折射后方桌面与其他窗口，同时保持实际显示的图片清晰、不被模糊处理。
+- 图片与 PDF 底部状态控制区和浏览边界提示也切换为原生玻璃；按钮、选择器、表单、菜单、弹窗和统一工具栏继续使用系统液态玻璃外观。
+- macOS 12–25 保留原有不透明窗口与材质胶囊；最低支持系统仍为 macOS 12。
+
 ## LumaView2 1.2.0 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

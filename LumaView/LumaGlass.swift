@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The two roles Liquid Glass is allowed to express in LumaView. Content
@@ -87,5 +88,111 @@ struct LumaGlassGroup<Content: View>: View {
 #else
         content
 #endif
+    }
+}
+
+/// A full-window native glass surface. On macOS 26 it is placed behind every
+/// SwiftUI root (document, Settings, About and sheets); older systems receive
+/// an empty view and keep painting their established opaque background.
+struct LumaWindowGlassBackdrop: View {
+    let legacyColor: Color
+
+    var body: some View {
+#if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            LumaAppKitGlassBackdrop()
+                .ignoresSafeArea()
+        } else {
+            legacyColor.ignoresSafeArea()
+        }
+#else
+        legacyColor.ignoresSafeArea()
+#endif
+    }
+}
+
+/// Clears the AppKit backing of a macOS 26 window so `NSGlassEffectView` can
+/// sample the desktop and windows behind it. Legacy windows stay opaque.
+struct LumaWindowGlassConfigurator: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        LumaWindowGlassConfigurationView()
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        (nsView as? LumaWindowGlassConfigurationView)?.configureWindow()
+    }
+}
+
+private final class LumaWindowGlassConfigurationView: NSView {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        configureWindow()
+    }
+
+    func configureWindow() {
+#if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            guard let window else { return }
+            window.isOpaque = false
+            window.backgroundColor = .clear
+        }
+#endif
+    }
+}
+
+#if compiler(>=6.2)
+@available(macOS 26.0, *)
+private struct LumaAppKitGlassBackdrop: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSGlassEffectView {
+        let view = NSGlassEffectView()
+        view.style = .regular
+        view.cornerRadius = 0
+        view.autoresizingMask = [.width, .height]
+        return view
+    }
+
+    func updateNSView(_ nsView: NSGlassEffectView, context: Context) {
+        nsView.style = .regular
+        nsView.cornerRadius = 0
+    }
+}
+#endif
+
+private struct LumaWindowGlassChrome: ViewModifier {
+    let legacyColor: Color
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                LumaWindowGlassBackdrop(legacyColor: legacyColor)
+            }
+            .background {
+                LumaWindowGlassConfigurator()
+                    .frame(width: 0, height: 0)
+            }
+    }
+}
+
+/// A control surface that should become transparent over the window glass on
+/// macOS 26, while preserving its old opaque fill on earlier systems.
+struct LumaLegacyOnlyBackground: View {
+    let color: Color
+
+    var body: some View {
+#if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            Color.clear
+        } else {
+            color
+        }
+#else
+        color
+#endif
+    }
+}
+
+extension View {
+    func lumaGlassWindowBackground(legacyColor: Color) -> some View {
+        modifier(LumaWindowGlassChrome(legacyColor: legacyColor))
     }
 }

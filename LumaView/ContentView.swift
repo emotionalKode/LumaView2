@@ -30,7 +30,6 @@ struct ContentView: View {
 
     private var viewer: some View {
         ZStack(alignment: .top) {
-            Color(nsColor: .windowBackgroundColor).ignoresSafeArea()
             ImageCanvasView(browser: browser, l: l, showPDFPagePicker: showPDFPagePicker,
                             fitPresentedSelection: fitPresentedSelection)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -63,6 +62,7 @@ struct ContentView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(windowAccessibilityIdentifier.map { "window.document.\($0)" } ?? "window.welcome")
+        .lumaGlassWindowBackground(legacyColor: Color(nsColor: .windowBackgroundColor))
     }
 
     private func receiveDrop(providers: [NSItemProvider]) -> Bool {

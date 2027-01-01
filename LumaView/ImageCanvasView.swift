@@ -253,15 +253,20 @@ struct ImageCanvasView: View {
 
                 if let notice = browser.navigationBoundaryNotice {
                     let message = l.text(notice.rawValue)
-                    Text(message)
+                    let label = Text(message)
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(.primary)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 12)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .overlay {
-                            Capsule().strokeBorder(Color.primary.opacity(0.09), lineWidth: 0.5)
-                        }
+                    LumaGlassSurface(role: .standard, shape: Capsule()) {
+                        label
+                    } legacy: { content in
+                        content
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .overlay {
+                                Capsule().strokeBorder(Color.primary.opacity(0.09), lineWidth: 0.5)
+                            }
+                    }
                         .shadow(color: .black.opacity(0.22), radius: 16, y: 7)
                         .padding(24)
                         .allowsHitTesting(false)
@@ -535,41 +540,45 @@ struct ImageCanvasView: View {
     }
 
     private func statusLine(absoluteZoomPercent: Int?, availableWidth: CGFloat) -> some View {
-        VStack(spacing: 2) {
-            if browser.hasMultiplePDFPages {
-                HStack(spacing: 8) {
-                    LumaIconButton(kind: .previousPage, label: l.text("pdf.previousPage")) { browser.previousPage() }
-                        .disabled(!browser.hasPreviousPage)
-                        .help(l.text("pdf.previousPage") + " (↑ / Fn + ↑)")
-                        .accessibilityIdentifier("pdf.previousPage")
-                    Button {
-                        showPDFPagePicker(l)
-                    } label: {
-                        Text(l.text("pdf.pagePosition", browser.pdfPageIndex + 1, browser.pdfPageCount))
-                            .font(.system(size: 12, weight: .medium))
-                            .monospacedDigit()
+        let shape = RoundedRectangle(cornerRadius: 18)
+        return LumaGlassSurface(role: .standard, shape: shape) {
+            VStack(spacing: 2) {
+                if browser.hasMultiplePDFPages {
+                    HStack(spacing: 8) {
+                        LumaIconButton(kind: .previousPage, label: l.text("pdf.previousPage")) { browser.previousPage() }
+                            .disabled(!browser.hasPreviousPage)
+                            .help(l.text("pdf.previousPage") + " (↑ / Fn + ↑)")
+                            .accessibilityIdentifier("pdf.previousPage")
+                        Button {
+                            showPDFPagePicker(l)
+                        } label: {
+                            Text(l.text("pdf.pagePosition", browser.pdfPageIndex + 1, browser.pdfPageCount))
+                                .font(.system(size: 12, weight: .medium))
+                                .monospacedDigit()
+                        }
+                        .controlSize(.small)
+                        .help(l.text("pdf.goToPage"))
+                        .accessibilityHint(l.text("pdf.goToPage"))
+                        .accessibilityIdentifier("pdf.pagePosition")
+                        LumaIconButton(kind: .nextPage, label: l.text("pdf.nextPage")) { browser.nextPage() }
+                            .disabled(!browser.hasNextPage)
+                            .help(l.text("pdf.nextPage") + " (↓ / Fn + ↓)")
+                            .accessibilityIdentifier("pdf.nextPage")
                     }
-                    .controlSize(.small)
-                    .help(l.text("pdf.goToPage"))
-                    .accessibilityHint(l.text("pdf.goToPage"))
-                    .accessibilityIdentifier("pdf.pagePosition")
-                    LumaIconButton(kind: .nextPage, label: l.text("pdf.nextPage")) { browser.nextPage() }
-                        .disabled(!browser.hasNextPage)
-                        .help(l.text("pdf.nextPage") + " (↓ / Fn + ↓)")
-                        .accessibilityIdentifier("pdf.nextPage")
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("pdf.navigation")
                 }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("pdf.navigation")
+                fileStatusLine(absoluteZoomPercent: absoluteZoomPercent)
             }
-            fileStatusLine(absoluteZoomPercent: absoluteZoomPercent)
+            // Keep the capsule anchored while filenames, positions, zoom values and
+            // HDR availability change during navigation. Only window resizing may
+            // change its width.
+            .frame(width: statusContentWidth(in: availableWidth))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        } legacy: { content in
+            content.background(.ultraThinMaterial, in: shape)
         }
-        // Keep the capsule anchored while filenames, positions, zoom values and
-        // HDR availability change during navigation. Only window resizing may
-        // change its width.
-        .frame(width: statusContentWidth(in: availableWidth))
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
         .padding(14)
         .opacity(browser.selectedFile == nil && browser.displayStatusMessage(l) == nil ? 0 : 1)
     }

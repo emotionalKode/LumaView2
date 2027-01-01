@@ -184,6 +184,7 @@ private struct LumaAboutView: View {
         .padding(24)
         .frame(width: 380)
         .fixedSize(horizontal: false, vertical: true)
+        .lumaGlassWindowBackground(legacyColor: Color(nsColor: .windowBackgroundColor))
         .onChange(of: focusedControl) { actions.focusedControl = $0 }
         .sheet(isPresented: $actions.showingLicenses) {
             LumaAboutLicensesView(localization: localization)

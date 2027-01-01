@@ -102,7 +102,7 @@ struct LumaSettingsView: View {
         }
         .padding(24)
         .frame(width: 560, height: settingsHeight)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .lumaGlassWindowBackground(legacyColor: Color(nsColor: .windowBackgroundColor))
         .preferredColorScheme(appearance.colorScheme)
         .environment(\.locale, language.locale)
         .navigationTitle(l.text("settings.title"))
@@ -322,7 +322,7 @@ struct DefaultApplicationsPane: View {
                 }
                 .font(.caption).foregroundStyle(.secondary)
                 .frame(height: 28)
-                .background(Color(nsColor: .windowBackgroundColor))
+                .background(LumaLegacyOnlyBackground(color: Color(nsColor: .windowBackgroundColor)))
                 Divider()
                 ScrollView {
                     VStack(spacing: 0) {
@@ -350,7 +350,7 @@ struct DefaultApplicationsPane: View {
                 }
                 .accessibilityIdentifier("defaults.formats")
             }
-            .background(Color(nsColor: .controlBackgroundColor))
+            .background(LumaLegacyOnlyBackground(color: Color(nsColor: .controlBackgroundColor)))
             .clipShape(RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(nsColor: .separatorColor), lineWidth: 0.5))
 
