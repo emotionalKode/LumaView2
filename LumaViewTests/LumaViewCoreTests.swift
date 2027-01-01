@@ -54,10 +54,11 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(LumaKeyboardShortcut.match(try key("5", [.command, .option], 23, typed: "[")), .viewer(.rotateLeft))
         XCTAssertEqual(LumaKeyboardShortcut.match(try key("Q", [.command, .capsLock], 12)), .quit)
         XCTAssertEqual(LumaKeyboardShortcut.match(try key("й", .command, 12, typed: "q")), .quit)
+        XCTAssertEqual(LumaKeyboardShortcut.match(try key("\u{7f}", [], 51)), .viewer(.moveToTrash))
         for (character, flags, code) in [("q", NSEvent.ModifierFlags.shift, UInt16(12)),
                                          ("q", [.command, .shift], 12), ("q", [.command, .option], 12),
                                          ("c", .command, 8), (",", .command, 43),
-                                         ("\u{7f}", [], 51), ("\u{f703}", .shift, 124)] {
+                                         ("\u{f703}", .shift, 124)] {
             XCTAssertNil(LumaKeyboardShortcut.match(try key(character, flags, code)))
         }
 
