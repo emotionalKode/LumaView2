@@ -3149,6 +3149,7 @@ final class LumaViewCoreTests: XCTestCase {
         )!.canInstallDirectly)
     }
 
+    @MainActor
     func testDirectUpdateCandidateValidationAndLocationSafety() {
         XCTAssertTrue(DirectUpdateInstaller.hasValidCandidateMetadata(
             bundleIdentifier: "com.emotionalkode.lumaview2", version: "1.0.4", build: "5",
