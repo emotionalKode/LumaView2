@@ -61,7 +61,8 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
         "command.previous", "command.next", "command.zoomIn", "command.zoomOut", "command.fit", "command.rotateLeft", "command.rotateRight", "command.showInformation",
         "canvas.drop", "canvas.noPreview",
         "metadata.title", "metadata.fileSection", "metadata.exifSection", "metadata.name", "metadata.format", "metadata.dimensions", "metadata.fileSize", "metadata.capturedAt", "metadata.camera", "metadata.lens", "metadata.exposure", "metadata.aperture", "metadata.iso", "metadata.focalLength", "metadata.shutterCount", "metadata.noExif",
-        "menu.showHDR", "hdr.toggleHelp", "hdr.switch.on", "hdr.switch.off", "metadata.dynamicRange", "metadata.hdrDisplay", "hdr.kind.gainMap", "hdr.kind.native", "hdr.display.enhanced", "hdr.display.standard", "hdr.display.preferenceDisabled", "hdr.display.windowInactive", "hdr.display.displayUnavailable", "hdr.display.rendererUnavailable", "hdr.display.renderFailed"
+        "menu.showHDR", "hdr.toggleHelp", "hdr.switch.on", "hdr.switch.off", "metadata.dynamicRange", "metadata.hdrDisplay", "hdr.kind.gainMap", "hdr.kind.native", "hdr.display.enhanced", "hdr.display.standard", "hdr.display.preferenceDisabled", "hdr.display.windowInactive", "hdr.display.displayUnavailable", "hdr.display.rendererUnavailable", "hdr.display.renderFailed",
+        "settings.shortcuts", "shortcuts.instructions", "shortcuts.instructions.short", "shortcuts.conflict", "shortcuts.replace", "shortcuts.button", "shortcuts.recording", "shortcuts.notSet", "shortcuts.clear", "shortcuts.reset", "shortcuts.resetAll", "shortcuts.error.printable", "shortcuts.error.key", "shortcuts.error.delete", "shortcuts.error.reserved", "shortcuts.group.files", "shortcuts.group.browsing", "shortcuts.group.image", "shortcuts.group.window"
     ]
 
     var localizationCode: String? {

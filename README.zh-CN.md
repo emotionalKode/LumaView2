@@ -1,129 +1,75 @@
-# LumaView
+# LumaView2
 
-<p align="center"><img src="docs/promotion/lumaview-overview-zh.webp" width="790" alt="LumaView — 轻松看图 打开文件夹即浏览 浏览图片、查看 EXIF，也能阅读 PDF。"></p>
+**LumaView2** 是一款独立维护的 macOS 图片查看器，专注于快速浏览文件夹、
+查看图片与相机信息，并提供原生液态玻璃界面。
 
-**一款轻巧、便捷的 Mac 原生看图软件。**
+[最新版本](https://github.com/emotionalKode/LumaView2/releases/latest) ·
+[English](README.md) · [日本語](README.ja.md) ·
+[变更记录](CHANGELOG.md)
 
-> **个人二开说明：** 本仓库是 `ixiehao/LumaView` 的开发 Fork。相对原版新增的
-> 触控板手势、可调灵敏度的鼠标滚轮翻图、可互换缩放与抓手平移的鼠标键、可配置画布、统一窗口、首尾边界反馈和图片切换动画详见
-> [相对原版的改动](FORK_CHANGES.md)。二开版本以 **LumaView2** 独立发布，Bundle ID
-> 为 `com.emotionalkode.lumaview2`。下方下载链接和网站属于**原版 2.0.1**，
-> 不是本 Fork 的未公证发行构建。
+## 二次开发声明
 
-## LumaView2 1.3.2
-
-[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.3.2/LumaView2-1.3.2-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.3.2/LumaView2-1.3.2-macOS-arm64-adhoc.zip.sha256) · [发布说明](https://github.com/emotionalKode/LumaView2/releases/tag/v1.3.2)
-
-仅 Apple Silicon · ad-hoc 签名 · 未经 Apple 公证。
-
-打开图片或文件夹，用方向键翻图，常用操作顺手就能找到。
-
-**下载 LumaView 2.0.1** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](README.ja.md) · [变更记录](CHANGELOG.md)
-
-macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
-
-苹果菜单 → **关于本机**：M 系列芯片选 Apple Silicon，Intel 处理器选 Intel。
-
-## LumaView 与 LumaxView
-
-LumaView 源于光影与视觉的结合。Luma 代表影像中的亮度，寓意光线与影像，View 代表观看与欣赏。LumaxView 延续这一理念，加入象征探索、扩展与无限可能的 X。LumaView 是原有的开源品牌，在 GitHub 提供下载；LumaxView 是面向 Mac App Store 的品牌。两者共享同一套核心源码，致力于为每一位 Mac 用户提供轻巧、流畅、优雅的图像浏览体验。
-
-*让光影呈现更多可能。*
-
-[了解 LumaxView 品牌](https://github.com/ixiehao/LumaxView)
-
-## 软件实机截图
-
-| 打开文件 | 浏览文件夹 |
-| --- | --- |
-| ![LumaView 中文欢迎界面，提供打开文件或文件夹的按钮](website/assets/lumaview-welcome-zh.webp) | ![LumaView 图片浏览界面，显示文件夹位置和前后浏览操作](website/assets/lumaview-browse.webp) |
+LumaView2 是在原版开源项目 **LumaView** 基础上修改并独立维护的二次开发版本，
+不是原版 LumaView 的官方发行版，也不代表原项目及其维护者的立场。原项目的版权与署名
+仍归原作者所有。本仓库继续遵守 MIT 许可证，相关归属见 [LICENSE](LICENSE) 和
+[Tabler Icons 许可证](LumaView/Resources/Tabler-Icons-LICENSE.txt)。
 
 ## 功能
 
-- **浏览文件夹** — 从访达打开、选择文件或文件夹，也可直接拖入，用 `←` / `→` 查看上一张、下一张。
-- **查看细节** — 适合窗口、缩放、平移、旋转、打印，以及查看内嵌 EXIF 信息。
-- **播放与阅读** — 播放 GIF 和动态 WebP；用 `↑` / `↓` 翻阅 PDF，保留阅读进度。
-- **多图对比** — 每张图片独立成窗，各自保留缩放与浏览位置。
-- **原生体验** — SwiftUI 界面、七种语言、浅色 / 深色 / 跟随系统，并可设置默认打开格式。
+- 打开单张图片、文件夹、PDF 和 Sketch 文档，支持从访达打开或直接拖入窗口。
+- 使用方向键、鼠标滚轮、触控板或工具栏浏览；放大后支持围绕指针缩放和抓手平移。
+- 可分别设置鼠标缩放键与抓手键，并调整拖动缩放、滚轮翻图和鼠标滚轮灵敏度。
+- 左键拖动窗口非控件区域或图片留白即可移动窗口；图片区域的拖动遵循当前缩放键与
+  抓手键设置。
+- 查看 EXIF 与相机信息、切换 HDR 显示、旋转、适合窗口、缩放、打印和播放动态图片。
+- macOS 26 及更高版本使用原生液态玻璃窗口和控件；macOS 13–25 保留原有不透明界面。
+- 支持浅色、深色与跟随系统外观、七种界面语言、自定义快捷键、默认看图软件设置，
+  并以尊重隐私的方式检查更新。
 
 ## 支持的格式
 
-- **图片：** JPEG（`.jpg`、`.jpeg`）、PNG、HEIC / HEIF、GIF、WebP、TIFF（`.tif`、`.tiff`）、BMP、ICO、ICNS、JPEG 2000（`.jp2`、`.j2k`）；支持播放 GIF 和动态 WebP。
-- **HDR 照片：** 在 macOS 15 或更高版本中，HEIC / HEIF 和 JPEG 的增益图 HDR，以及系统支持的原生扩展动态范围静态照片，可使用当前显示器的 EDR 余量显示高光。关闭 **图像 → 显示 HDR** 可对比 SDR 效果。旧系统和 SDR 显示器继续显示普通色调映射画面。
-- **相机 RAW：** `.raw`、DNG、CR2、NEF、ARW、ORF、RW2 等 macOS 支持的格式。
-- **文档：** 多页 PDF；Sketch（`.sketch`）文档内嵌预览。
-- **取决于系统：** AVIF、JPEG XL（`.jxl`）以及 macOS 识别的其他图片格式。
+常见格式包括 JPEG、PNG、HEIC/HEIF、TIFF、GIF、WebP、BMP 以及其他由 macOS
+ImageIO 支持的图片格式，同时支持 PDF、多页 PDF 与 Sketch 文档。实际可用性取决于
+系统版本及文件使用的编码。
 
-能否解码取决于 macOS 版本、系统解码能力和文件本身；识别扩展名不代表所有文件都能打开。Sketch 显示的是预览，不能编辑图层。
+## 系统要求与安装
 
-## 安装
+- macOS 13 或更高版本
+- 当前公开下载版本为 Apple Silicon `arm64` 构建
+- 从[最新版本](https://github.com/emotionalKode/LumaView2/releases/latest)下载 ZIP，
+  并同时下载 `.sha256` 文件核对完整性
+- 将 `LumaView2.app` 移到“应用程序”后打开
 
-1. 下载对应的 [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg)或 [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) DMG。
-2. 打开它，将 **LumaView.app** 拖进“应用程序”。
-3. 从“应用程序”打开 LumaView；也可在访达中右键图片，选择“打开方式” → **LumaView**。
-
-可在「帮助 → 检查更新…」手动查询。发现新版后，「查看新版本」会打开发布页并保留现有窗口。覆盖安装前请按 `⌘Q` 退出，也可在更新对话框中选择「前往下载并退出」。
-
-### 签名与首次启动
-
-LumaView 2.0.1 的 Apple Silicon 和 Intel 安装包均采用 Developer ID 签名并通过 Apple 公证。macOS 若询问是否打开从互联网下载的应用，选择 **“打开”** 即可。
-
-若 macOS 提示无法验证开发者或应用已损坏，请从 [GitHub Releases](https://github.com/ixiehao/LumaView/releases/latest) 重新下载当前安装包，或[反馈问题](https://github.com/ixiehao/LumaView/issues)。参见 [Apple 的 App 打开说明](https://support.apple.com/zh-cn/102445)。早期 ad-hoc 签名版本的安装方法见 [1.3.13 安装指南](https://github.com/ixiehao/LumaView/blob/v1.3.13/README.zh-CN.md#首次打开被系统拦截时)。
-
-### 设为默认看图软件
-
-在访达中选中一张图片 → 按 `⌘I` → 在“打开方式”中选择 **LumaView** → 点按“全部更改…”。
-
-DMG 只是安装包。删除它不会删除 LumaView 或任何图片；如需卸载，只需退出应用，再将“应用程序”中的 `LumaView.app` 移入废纸篓。
+本 Fork 的公开构建采用 ad-hoc 签名，未经 Apple 公证。如果首次打开被系统阻止，
+请使用 **系统设置 → 隐私与安全性 → 仍要打开**。不要关闭系统级安全保护。
 
 ## 快捷键
 
-| 操作 | 快捷键 |
+打开 **LumaView2 → 设置 → 快捷键**，即可为文件、浏览、图像以及窗口命令录制、
+清除或恢复键盘快捷键。默认键位包括：
+
+| 操作 | 默认快捷键 |
 | --- | --- |
-| 退出 LumaView | `⌘ Q` |
-| 关闭当前窗口 | `⌘ W` |
-| 设置 | `⌘ ,` |
-| 打开文件或文件夹 | `⌘ O` |
-| 在新窗口中打开文件 | `⌘ ⇧ O` |
-| PDF 上一页 / 下一页 | `↑` / `↓` 或 `Page Up` / `Page Down` |
-| 显示图片信息 | `⌘ I` |
-| 始终显示文件信息 | `⌃ ⌘ I` |
-| 切换全屏 | `⌃ ⌘ F` |
+| 打开 | `⌘O` |
 | 上一张 / 下一张 | `←` / `→` |
-| 放大 / 缩小 | `⌘ +`（或 `⌘ =`）/ `⌘ -` |
-| 适合窗口 | `⌘ 0` |
-| 向左 / 向右旋转 | `⌘ [` / `⌘ ]` |
-| 在访达中显示 | `⌘ ⇧ R` |
-| 打印当前图片 | `⌘ P` |
-| 将当前文件移到废纸篓 | `Delete`（首次使用会提示） |
+| 放大 / 缩小 / 适合窗口 | `⌘+` / `⌘-` / `⌘0` |
+| 向左 / 向右旋转 | `⌘[` / `⌘]` |
+| 上一页 / 下一页 PDF | `Page Up` / `Page Down` |
+| 移到废纸篓 | `Delete` |
 
-多页 PDF 可点击页码，或选择「浏览 → 跳转到页面…」。
+点击快捷键按钮后直接按下新的组合键，按 `Esc` 取消录制。新组合与可修改命令冲突时，
+需要明确选择“替换”；**全部恢复默认**可还原所有命令。`⌘Q` 与 `⌘W` 继续作为
+macOS 标准应用快捷键保留。
 
-## 从源码构建
+## 设为默认看图软件
 
-构建环境请参考[开发说明](docs/DEVELOPMENT.md)中的 macOS / Xcode 工具链。编译后的应用支持 macOS 12 及以上，以及 Apple Silicon 和 Intel Mac。
+打开 **设置 → 默认应用**，选择希望由 LumaView2 作为可选默认程序打开的格式。
+macOS 会保留用户当前设置，只有用户在访达或系统设置中明确确认后才会更改默认程序。
 
-```sh
-open LumaView.xcodeproj
-# 选择 LumaView scheme，再按 ⌘R。
-```
+## 构建与项目文档
 
-提交 Pull Request 前请运行：
+Xcode 工程包含 `LumaView` 应用方案、单元测试和 UI 测试。打包与发布要求见
+[发布指南](docs/RELEASE.md)，实现说明见[开发文档](docs/README.md)，面向用户的改动
+记录在 [CHANGELOG.md](CHANGELOG.md)。
 
-```sh
-./Scripts/validate-project.sh
-```
-
-发版打包、人工验收和性能基线分别见[发布说明](docs/RELEASE.md)、[QA 说明](docs/QA.md)和[性能基线](docs/PERFORMANCE_BASELINE.md)。
-
-## 反馈与贡献
-
-遇到问题或有功能想法？请使用结构化的[问题反馈](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml)或[功能建议](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml)。开发协作请阅读[贡献说明](CONTRIBUTING.md)；本地数据行为见[隐私说明](PRIVACY.md)，安全问题请参考[安全说明](SECURITY.md)。
-
-LumaView 使用 [MIT License](LICENSE)。Tabler 图标归属见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
-
-## 开发与维护文档
-
-[文档索引](docs/README.md) · [开发与验证](docs/DEVELOPMENT.md) · [官网维护](docs/WEBSITE.md)。
-
-官网源码统一位于 `website/`，`docs/` 用于开发与维护文档。
+可通过 [GitHub Issues](https://github.com/emotionalKode/LumaView2/issues) 提交可复现的问题。

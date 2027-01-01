@@ -61,15 +61,15 @@ verify_app_architecture() {
     print -u2 "Expected $LUMAVIEW_ARCH package, found slices: $actual"
     return 1
   fi
-  [[ "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app_path/Contents/Info.plist")" == "12.0" ]] || {
-    print -u2 "App must declare macOS 12.0 as its minimum system."
+  [[ "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app_path/Contents/Info.plist")" == "13.0" ]] || {
+    print -u2 "App must declare macOS 13.0 as its minimum system."
     return 1
   }
   local architecture minimum_os
   for architecture in "${LUMAVIEW_BUILD_ARCHS[@]}"; do
     minimum_os="$(xcrun vtool -arch "$architecture" -show-build "$binary" | awk '/minos/ {print $2}')" || return 1
-    [[ "$minimum_os" == "12.0" ]] || {
-      print -u2 "$architecture binary requires macOS $minimum_os, expected 12.0."
+    [[ "$minimum_os" == "13.0" ]] || {
+      print -u2 "$architecture binary requires macOS $minimum_os, expected 13.0."
       return 1
     }
   done

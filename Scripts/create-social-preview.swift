@@ -118,7 +118,7 @@ private func render(screenshot: NSImage, icon: NSImage, caption: String) throws 
         color: color(0.23, 0.27, 0.31)
     )
     drawText(
-        "macOS 12+  ·  Apple Silicon / Intel",
+        "macOS 13+  ·  Apple Silicon / Intel",
         in: NSRect(x: 84, y: 126, width: 465, height: 24),
         size: 17,
         weight: .medium,

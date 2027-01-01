@@ -5,6 +5,7 @@ import SwiftUI
 /// tall icon toolbar, even when its tabs only have text labels.
 struct LumaSettingsView: View {
     @ObservedObject var updateChecker: UpdateChecker
+    @ObservedObject private var shortcuts: KeyboardShortcutStore
     @StateObject private var defaults = DefaultApplicationsModel()
     @AppStorage("luma.language") private var languageRaw = AppLanguage.automatic.rawValue
     @AppStorage("luma.appearance") private var appearanceRaw = AppAppearance.system.rawValue
@@ -28,9 +29,15 @@ struct LumaSettingsView: View {
     private var windowContentHeight = CanvasPreferenceKey.defaultWindowContentHeight
     @State private var tab = 0
 
-    init(updateChecker: UpdateChecker, defaultApplications: DefaultApplicationsModel? = nil, initialTab: Int = 0) {
+    init(
+        updateChecker: UpdateChecker,
+        defaultApplications: DefaultApplicationsModel? = nil,
+        shortcutStore: KeyboardShortcutStore? = nil,
+        initialTab: Int = 0
+    ) {
         self.updateChecker = updateChecker
         _defaults = StateObject(wrappedValue: defaultApplications ?? DefaultApplicationsModel())
+        _shortcuts = ObservedObject(wrappedValue: shortcutStore ?? KeyboardShortcutStore.shared)
         _tab = State(initialValue: initialTab)
     }
 
@@ -41,7 +48,7 @@ struct LumaSettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
     private var navigationWidth: CGFloat {
-        let titles = ["settings.general", "settings.defaultApplications", "settings.about"]
+        let titles = ["settings.general", "settings.shortcuts", "settings.defaultApplications", "settings.about"]
         let width = titles.reduce(CGFloat(64)) { sum, key in
             sum + (l.text(key) as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13)]).width
         }
@@ -49,6 +56,7 @@ struct LumaSettingsView: View {
     }
     private var settingsHeight: CGFloat {
         if tab == 0 { return updateChecker.hasUpdate ? 720 : 680 }
+        if tab == 1 { return 680 }
         return 510
     }
     private var wheelSensitivitySliderValue: Binding<Double> {
@@ -84,8 +92,9 @@ struct LumaSettingsView: View {
         VStack(spacing: 24) {
             Picker(l.text("settings.title"), selection: $tab) {
                 Text(l.text("settings.general")).tag(0)
-                Text(l.text("settings.defaultApplications")).tag(1)
-                Text(l.text("settings.about")).tag(2).accessibilityIdentifier("settings.about")
+                Text(l.text("settings.shortcuts")).tag(1)
+                Text(l.text("settings.defaultApplications")).tag(2)
+                Text(l.text("settings.about")).tag(3).accessibilityIdentifier("settings.about")
             }
             .labelsHidden()
             .pickerStyle(.segmented)
@@ -95,6 +104,8 @@ struct LumaSettingsView: View {
             if tab == 0 {
                 generalSettings
             } else if tab == 1 {
+                KeyboardShortcutSettingsPane(store: shortcuts, l: l)
+            } else if tab == 2 {
                 DefaultApplicationsPane(model: defaults, l: l)
             } else {
                 SettingsAboutPane(l: l)
@@ -151,6 +162,8 @@ struct LumaSettingsView: View {
                             Slider(value: wheelSensitivitySliderValue,
                                    in: MouseWheelSensitivity.minimumLevel...MouseWheelSensitivity.maximumLevel,
                                    step: 1)
+                                .controlSize(.small)
+                                .frame(height: 18)
                                 .disabled(!mouseWheelNavigationEnabled)
                             .accessibilityLabel(l.text("settings.mouseWheelSensitivity"))
                                 .accessibilityIdentifier("settings.mouseWheelSensitivity")
@@ -215,6 +228,8 @@ struct LumaSettingsView: View {
                     row("settings.canvasPadding") {
                         HStack(spacing: 8) {
                             Slider(value: $canvasPaddingPercent, in: 0...100, step: 1)
+                                .controlSize(.small)
+                                .frame(height: 18)
                                 .accessibilityIdentifier("settings.canvasPadding")
                                 .help(l.text("settings.canvasPaddingHelp", Int(canvasPaddingPercent.rounded())))
                             Text("\(Int(canvasPaddingPercent.rounded()))%")
@@ -226,6 +241,8 @@ struct LumaSettingsView: View {
                     row("settings.windowSize") {
                         VStack(alignment: .trailing, spacing: 5) {
                             Slider(value: windowSizeSliderValue, in: 560...1_600, step: 20)
+                                .controlSize(.small)
+                                .frame(height: 18)
                                 .accessibilityLabel(l.text("settings.windowSize"))
                                 .accessibilityIdentifier("settings.windowSizeSlider")
                                 .help(l.text("settings.windowSizeHelp"))

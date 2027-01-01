@@ -15,7 +15,8 @@ class LumaDocumentWindow: NSWindow {
 
     @discardableResult
     func handleTrashShortcut(_ event: NSEvent) -> Bool {
-        guard event.type == .keyDown, event.keyCode == 51,
+        guard event.type == .keyDown,
+              KeyboardShortcutStore.shared.binding(for: .moveToTrash)?.matches(event) == true,
               isKeyWindow, event.windowNumber == windowNumber,
               attachedSheet == nil, NSApp?.modalWindow == nil,
               event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,

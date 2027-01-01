@@ -15,6 +15,31 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.3.3 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Add a **Shortcuts** settings tab for recording, clearing, conflict-replacing,
+  and restoring shortcuts across file, browsing, image, and window commands.
+  Bindings persist across launches and update menus and keyboard handling
+  immediately.
+- Reduce the wheel-sensitivity, canvas-padding, and window-size sliders to a
+  compact native size that fits the settings rows.
+- Add a native centered toolbar Move to Trash button with a red icon, system
+  glass, hover/press feedback, validation, and overflow behavior.
+- Raise the minimum supported system to macOS 13. Rewrite the README files for
+  LumaView2 and retain only the required derivative-development and license
+  attribution.
+
+### 简体中文
+
+- 新增 **快捷键** 设置选项卡，可录制、清除、处理冲突并恢复文件、浏览、图像和窗口命令的快捷键；设置跨启动保存，并立即更新菜单与键盘响应。
+- 缩小滚轮灵敏度、画布留白和窗口尺寸滑块，使用与设置行更协调的小型原生控件。
+- 在工具栏中央加入原生“移到废纸篓”按钮，使用红色图标、系统玻璃、悬停与按压反馈，并支持状态校验和工具栏溢出。
+- 最低支持系统提升到 macOS 13；重写 LumaView2 的 README，仅保留必要的二次开发声明与许可归属。
+
 ## LumaView2 1.3.2 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

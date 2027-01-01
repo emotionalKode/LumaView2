@@ -451,6 +451,7 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
 
     @discardableResult
     func handleKeyboardShortcut(_ event: NSEvent, quitApplication: @MainActor () -> Void = { NSApp.terminate(nil) }) -> Bool {
+        guard !KeyboardShortcutStore.shared.isRecording else { return false }
         guard let shortcut = LumaKeyboardShortcut.match(event) else { return false }
         if shortcut == .quit {
             if !event.isARepeat { quitApplication() }
@@ -767,48 +768,15 @@ enum LumaKeyboardShortcut: Equatable {
         }
     }
 
-    private static let shortcuts: [Self] = [.quit, .closeWindow] + ViewerCommand.allCases.map(Self.viewer)
-
+    @MainActor
     static func match(_ event: NSEvent) -> Self? {
         guard event.type == .keyDown else { return nil }
-        let flags = event.modifierFlags.intersection([.command, .shift, .control, .option])
-        if flags.isEmpty {
-            // Use physical navigation keys, including the Fn+arrow aliases.
-            switch event.keyCode {
-            case 123: return .viewer(.previous)
-            case 124: return .viewer(.next)
-            case 126, 116: return .viewer(.previousPage)
-            case 125, 121: return .viewer(.nextPage)
-            default: return nil
-            }
-        }
-        var modifiers: EventModifiers = []
-        if flags.contains(.command) { modifiers.insert(.command) }
-        if flags.contains(.shift) { modifiers.insert(.shift) }
-        if flags.contains(.control) { modifiers.insert(.control) }
-        if flags.contains(.option) { modifiers.insert(.option) }
+        if let command = KeyboardShortcutStore.shared.match(event) { return .viewer(command.viewerCommand) }
+        let flags = ShortcutChord.normalized(event.modifierFlags)
         let keys = [event.charactersIgnoringModifiers, event.characters].compactMap { $0?.lowercased() }
-        // On most keyboards "+" needs Shift. The familiar Command-= alias
-        // also lets users zoom without memorising a keyboard layout detail.
-        if (flags == .command || flags == [.command, .shift]),
-           keys.contains(where: { $0 == "+" || $0 == "=" }) { return .viewer(.zoomIn) }
-        // Some keyboard layouts require Option or Shift to type a bracket or
-        // plus/minus sign. Recognize the actual character only when those
-        // modifiers change it, leaving unrelated modifier chords alone.
-        if flags.contains(.command), !flags.contains(.control),
-           event.characters != event.charactersIgnoringModifiers {
-            switch event.characters {
-            case "[": return .viewer(.rotateLeft)
-            case "]": return .viewer(.rotateRight)
-            case "+": return .viewer(.zoomIn)
-            case "-": return .viewer(.zoomOut)
-            default: break
-            }
-        }
-        return shortcuts.first { shortcut in
-            guard let menuShortcut = shortcut.menuShortcut, menuShortcut.modifiers == modifiers else { return false }
-            return keys.contains(String(menuShortcut.key.character).lowercased())
-        }
+        if flags == [.command], keys.contains("q") { return .quit }
+        if flags == [.command], keys.contains("w") { return .closeWindow }
+        return nil
     }
 }
 
@@ -1062,8 +1030,11 @@ private enum LumaViewToolbarIdentifier {
     static let rotateLeft = NSToolbarItem.Identifier("com.lumaview.toolbar.rotate-left")
     static let rotateRight = NSToolbarItem.Identifier("com.lumaview.toolbar.rotate-right")
     static let information = NSToolbarItem.Identifier("com.lumaview.toolbar.information")
+    static let moveToTrash = NSToolbarItem.Identifier("com.lumaview.toolbar.move-to-trash")
 
     static let defaultItems: [NSToolbarItem.Identifier] = [
+        .flexibleSpace,
+        moveToTrash,
         .flexibleSpace,
         previous,
         next,
@@ -1480,6 +1451,8 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
             return toolbarItem(itemIdentifier, kind: .rotateRight, labelKey: "toolbar.rotateRight", action: #selector(rotateRightToolbarAction))
         case LumaViewToolbarIdentifier.information:
             return toolbarItem(itemIdentifier, kind: .information, labelKey: "toolbar.info", action: #selector(informationToolbarAction))
+        case LumaViewToolbarIdentifier.moveToTrash:
+            return moveToTrashToolbarItem()
         default:
             return nil
         }
@@ -1504,6 +1477,11 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         toolbar.allowsUserCustomization = false
         toolbar.autosavesConfiguration = false
         toolbar.displayMode = .iconOnly
+        if #available(macOS 13.0, *) {
+            // AppKit centers these items against the window itself, independent
+            // of the differing widths of the brand accessory and right groups.
+            toolbar.centeredItemIdentifiers = [LumaViewToolbarIdentifier.moveToTrash]
+        }
         return toolbar
     }
 
@@ -1547,6 +1525,36 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         return item
     }
 
+    /// A regular NSToolbarItem owns appearance, hover, press feedback, grouping,
+    /// validation and overflow behavior. Only its image is customized so the
+    /// destructive symbol stays red instead of being recolored as a template.
+    private func moveToTrashToolbarItem() -> NSToolbarItem {
+        let l = Self.currentLocalization
+        let item = NSToolbarItem(itemIdentifier: LumaViewToolbarIdentifier.moveToTrash)
+        item.label = l.text("menu.moveToTrash")
+        item.paletteLabel = item.label
+        item.toolTip = item.label
+        let redSymbol = NSImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [.systemRed]))
+        if let trash = NSImage(systemSymbolName: "trash.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(redSymbol) {
+            let image = NSImage(size: NSSize(width: 22, height: 22), flipped: false) { rect in
+                trash.draw(in: rect.insetBy(dx: 2.5, dy: 2.5))
+                return true
+            }
+            image.isTemplate = false
+            item.image = image
+        }
+        item.target = self
+        item.action = #selector(moveToTrashToolbarAction(_:))
+        let overflowItem = NSMenuItem(title: item.label, action: #selector(moveToTrashToolbarAction(_:)), keyEquivalent: "")
+        overflowItem.target = self
+        overflowItem.image = item.image
+        overflowItem.representedObject = item.itemIdentifier.rawValue
+        item.menuFormRepresentation = overflowItem
+        return item
+    }
+
     private func refreshToolbarLocalization(_ l: L10n) {
         let labelKeys: [NSToolbarItem.Identifier: String] = [
             LumaViewToolbarIdentifier.previous: "toolbar.previous",
@@ -1556,7 +1564,8 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
             LumaViewToolbarIdentifier.zoomIn: "toolbar.zoomIn",
             LumaViewToolbarIdentifier.rotateLeft: "toolbar.rotateLeft",
             LumaViewToolbarIdentifier.rotateRight: "toolbar.rotateRight",
-            LumaViewToolbarIdentifier.information: "toolbar.info"
+            LumaViewToolbarIdentifier.information: "toolbar.info",
+            LumaViewToolbarIdentifier.moveToTrash: "menu.moveToTrash"
         ]
         for item in window?.toolbar?.items ?? [] {
             guard let key = labelKeys[item.itemIdentifier] else { continue }
@@ -1595,6 +1604,8 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
              LumaViewToolbarIdentifier.rotateRight,
              LumaViewToolbarIdentifier.information:
             return browser.selectedURL != nil
+        case LumaViewToolbarIdentifier.moveToTrash:
+            return browser.canMoveToTrash
         default:
             return false
         }
@@ -1609,6 +1620,9 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
     @objc private func rotateRightToolbarAction(_ sender: Any?) { perform(.rotateRight, localization: Self.currentLocalization) }
     @objc private func informationToolbarAction(_ sender: Any?) {
         showInformationPopover(from: sender as? NSView)
+    }
+    @objc private func moveToTrashToolbarAction(_ sender: Any?) {
+        perform(.moveToTrash, localization: Self.currentLocalization)
     }
 
     private func showInformationPopover(from anchor: NSView?, behavior: NSPopover.Behavior = .transient) {
@@ -1894,6 +1908,7 @@ private final class LumaBrandTitlebarView: NSView {
 struct LumaViewApp: App {
     @NSApplicationDelegateAdaptor(LumaViewAppDelegate.self) private var appDelegate
     @ObservedObject private var windowRegistry = LumaViewWindowRegistry.shared
+    @StateObject private var shortcuts = KeyboardShortcutStore.shared
     @AppStorage("luma.language") private var languageRaw = AppLanguage.automatic.rawValue
     @AppStorage("luma.appearance") private var appearanceRaw = AppAppearance.system.rawValue
 
@@ -1919,10 +1934,10 @@ struct LumaViewApp: App {
 
             CommandGroup(replacing: .newItem) {
                 Button(l.text("menu.openImage")) { windowRegistry.perform(.open, localization: l) }
-                    .keyboardShortcut(ViewerCommand.open.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .open))
                     .disabled(!windowRegistry.canPerform(.open))
                 Button(l.text("menu.openNewWindows")) { windowRegistry.perform(.openInNewWindow, localization: l) }
-                    .keyboardShortcut(ViewerCommand.openInNewWindow.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .openInNewWindow))
                     .disabled(!windowRegistry.canPerform(.openInNewWindow))
             }
 
@@ -1933,44 +1948,47 @@ struct LumaViewApp: App {
                     get: { windowRegistry.activeBrowser?.keepsStatusVisible ?? false },
                     set: { _ in windowRegistry.perform(.toggleStatus, localization: l) }
                 ))
-                .keyboardShortcut(ViewerCommand.toggleStatus.keyboardShortcut!)
+                .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .toggleStatus))
                 .disabled(!windowRegistry.canPerform(.toggleStatus))
                 Toggle(l.text("menu.showHDR"), isOn: Binding(
                     get: { windowRegistry.activeBrowser?.showsHDR ?? true },
                     set: { _ in windowRegistry.perform(.toggleHDR, localization: l) }
                 ))
+                .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .toggleHDR))
                 .disabled(!windowRegistry.canPerform(.toggleHDR)
                     || windowRegistry.activeBrowser?.hdrPhotoDescription == nil)
                 Button(l.text(windowRegistry.isFullScreen ? "system.item.exitFullScreen" : "system.item.enterFullScreen")) {
                     windowRegistry.perform(.toggleFullScreen, localization: l)
                 }
-                .keyboardShortcut(ViewerCommand.toggleFullScreen.keyboardShortcut!)
+                .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .toggleFullScreen))
                 .disabled(!windowRegistry.canPerform(.toggleFullScreen))
             }
 
             CommandMenu(l.text("menu.browse")) {
                 Button(l.text("command.previous")) { windowRegistry.perform(.previous, localization: l) }
-                    .keyboardShortcut(ViewerCommand.previous.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .previous))
                     .disabled(!windowRegistry.canPerform(.previous))
                 Button(l.text("command.next")) { windowRegistry.perform(.next, localization: l) }
-                    .keyboardShortcut(ViewerCommand.next.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .next))
                     .disabled(!windowRegistry.canPerform(.next))
                 if windowRegistry.activeBrowser?.hasMultiplePDFPages == true {
                     Divider()
                     Button(l.text("pdf.previousPage")) { windowRegistry.perform(.previousPage, localization: l) }
-                        .keyboardShortcut(ViewerCommand.previousPage.keyboardShortcut!)
+                        .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .previousPage))
                         .disabled(!windowRegistry.canPerform(.previousPage))
                     Button(l.text("pdf.nextPage")) { windowRegistry.perform(.nextPage, localization: l) }
-                        .keyboardShortcut(ViewerCommand.nextPage.keyboardShortcut!)
+                        .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .nextPage))
                         .disabled(!windowRegistry.canPerform(.nextPage))
                     Button(l.text("pdf.goToPage")) { windowRegistry.perform(.goToPage, localization: l) }
+                        .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .goToPage))
                         .disabled(!windowRegistry.canPerform(.goToPage))
                 }
                 Divider()
                 Button(l.text("menu.reveal")) { windowRegistry.perform(.revealInFinder, localization: l) }
-                    .keyboardShortcut(ViewerCommand.revealInFinder.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .reveal))
                     .disabled(!windowRegistry.canPerform(.revealInFinder))
                 Button(l.text("menu.moveToTrash")) { windowRegistry.perform(.moveToTrash, localization: l) }
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .moveToTrash))
                     .disabled(!windowRegistry.canPerform(.moveToTrash))
             }
 
@@ -1978,30 +1996,30 @@ struct LumaViewApp: App {
             // This avoids a duplicate, differently-localized View entry in the menu bar.
             CommandMenu(l.text("menu.image")) {
                 Button(l.text("command.zoomIn")) { windowRegistry.perform(.zoomIn, localization: l) }
-                    .keyboardShortcut(ViewerCommand.zoomIn.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .zoomIn))
                     .disabled(!windowRegistry.canPerform(.zoomIn))
                 Button(l.text("command.zoomOut")) { windowRegistry.perform(.zoomOut, localization: l) }
-                    .keyboardShortcut(ViewerCommand.zoomOut.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .zoomOut))
                     .disabled(!windowRegistry.canPerform(.zoomOut))
                 Button(l.text("command.fit")) { windowRegistry.perform(.fit, localization: l) }
-                    .keyboardShortcut(ViewerCommand.fit.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .fit))
                     .disabled(!windowRegistry.canPerform(.fit))
                 Divider()
                 Button(l.text("command.rotateLeft")) { windowRegistry.perform(.rotateLeft, localization: l) }
-                    .keyboardShortcut(ViewerCommand.rotateLeft.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .rotateLeft))
                     .disabled(!windowRegistry.canPerform(.rotateLeft))
                 Button(l.text("command.rotateRight")) { windowRegistry.perform(.rotateRight, localization: l) }
-                    .keyboardShortcut(ViewerCommand.rotateRight.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .rotateRight))
                     .disabled(!windowRegistry.canPerform(.rotateRight))
                 Divider()
                 Button(l.text("command.showInformation")) { windowRegistry.perform(.showInformation, localization: l) }
-                    .keyboardShortcut(ViewerCommand.showInformation.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .showInformation))
                     .disabled(!windowRegistry.canPerform(.showInformation))
             }
 
             CommandGroup(replacing: .printItem) {
                 Button(l.text(windowRegistry.activeBrowser?.isPDF == true ? "pdf.printPage" : "menu.printImage")) { windowRegistry.perform(.print, localization: l) }
-                    .keyboardShortcut(ViewerCommand.print.keyboardShortcut!)
+                    .lumaKeyboardShortcut(shortcuts.menuShortcut(for: .print))
                     .disabled(!windowRegistry.canPerform(.print))
             }
 

@@ -163,7 +163,7 @@ drawText(
     color: color(0.25, 0.30, 0.39, 0.86)
 )
 drawText(
-    "\(architectureLabel) · macOS 12 or later",
+    "\(architectureLabel) · macOS 13 or later",
     in: NSRect(x: 130, y: 140, width: 720, height: 19),
     font: .systemFont(ofSize: 12, weight: .regular),
     color: color(0.40, 0.45, 0.54, 0.70)

@@ -1,116 +1,82 @@
-# LumaView
+# LumaView2
 
-<p align="center"><img src="docs/promotion/lumaview-overview-ja.webp" width="790" alt="LumaView — 写真を閲覧。 フォルダを開くだけ。 画像の閲覧、EXIF の確認、PDF の表示。"></p>
+**LumaView2** は、フォルダーのすばやい閲覧、画像とカメラ情報の確認、macOS ネイティブの
+Liquid Glass インターフェイスを重視した、独立して保守される macOS 用画像ビューアーです。
 
-**軽量で使いやすい、Mac ネイティブ画像ビューア。**
+[最新リリース](https://github.com/emotionalKode/LumaView2/releases/latest) ·
+[English](README.md) · [简体中文](README.zh-CN.md) ·
+[変更履歴](CHANGELOG.md)
 
-画像やフォルダを開いて、矢印キーで画像を閲覧。よく使う操作もすぐ手元に。
+## 二次開発について
 
-**LumaView 2.0.1 をダウンロード** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [公式サイト](https://ixiehao.github.io/LumaView/ja/) · [English](README.md) · [简体中文](README.zh-CN.md) · [変更履歴](CHANGELOG.md)
-
-macOS 12 以降 · Apple Silicon / Intel 別のインストーラ · 各約 2 MB
-
-Apple メニュー → **「この Mac について」**で確認できます。M シリーズのチップなら Apple Silicon、Intel プロセッサなら Intel を選んでください。
-
-## LumaView と LumaxView
-
-LumaView は、デジタル画像の明るさを表す Luma と、見ることや鑑賞することを意味する View を組み合わせた名前です。LumaxView は、その理念に探求、機能の拡張、そして無限の可能性を象徴する X を加えた名前です。LumaView は GitHub で配布する従来のオープンソースブランド、LumaxView は Mac App Store 版のブランドです。両者は同じソースコードを共有し、すべての Mac ユーザーに軽快でスムーズな、洗練された画像閲覧体験を届けることを目指しています。
-
-*光と影に、もっと可能性を。*
-
-[LumaxView のブランドについて](https://github.com/ixiehao/LumaxView)
-
-## 実際の画面
-
-| ファイルを開く | フォルダ内を閲覧 |
-| --- | --- |
-| ![「ファイルまたはフォルダを開く」ボタンがある LumaView のネイティブ歓迎画面](website/assets/lumaview-welcome-ja.webp) | ![フォルダ内の位置と前後移動の操作を表示した LumaView の画像閲覧画面](website/assets/lumaview-browse.webp) |
+LumaView2 は、オープンソースのオリジナル **LumaView** を基に変更・独立保守されている
+派生版です。オリジナル版の公式配布物ではなく、元プロジェクトやその開発者を代表するものでは
+ありません。元プロジェクトの著作権と表示は各権利者に帰属します。本リポジトリは引き続き
+MIT License に従います。詳細は [LICENSE](LICENSE) および
+[Tabler Icons ライセンス](LumaView/Resources/Tabler-Icons-LICENSE.txt) を参照してください。
 
 ## 主な機能
 
-- **フォルダ内を閲覧** — Finder から開く、ファイルやフォルダを選ぶ、またはドラッグ＆ドロップ。`←` / `→` で前後の画像に移動できます。
-- **細部を確認** — ウインドウに合わせる、拡大・縮小、パン、回転、プリント、埋め込み EXIF の表示に対応します。
-- **アニメーションと PDF** — GIF とアニメーション WebP を再生。PDF は `↑` / `↓` でページをめくり、読んでいた位置を保持します。
-- **画像を比較** — 複数のウインドウを開き、それぞれの拡大率と閲覧位置を保持できます。
-- **Mac のために** — ネイティブ SwiftUI、7 言語、ライト・ダーク・システムの外観、標準アプリの設定に対応します。
+- 画像、フォルダー、PDF、Sketch 書類を開き、Finder やドラッグ＆ドロップから読み込む。
+- 矢印キー、マウスホイール、トラックパッド、ツールバーで閲覧し、拡大画像をポインター基準で
+  ズームしたり手のひらツールで移動したりできる。
+- ドラッグズームと手のひら移動に使うマウスボタンを個別に設定できる。
+- コントロール以外のウインドウ部分や画像の余白をドラッグするとウインドウを移動する。
+  画像上のドラッグは、設定したズーム／手のひらボタンに従う。
+- EXIF とカメラ情報の確認、対応環境での HDR 表示、回転、画面に合わせる、ズーム、
+  プリント、アニメーション画像の再生に対応する。
+- macOS 26 以降ではネイティブ Liquid Glass、macOS 13〜25 では従来の不透明な外観を使用する。
+- ライト／ダーク／システム外観、7 言語、編集可能なショートカット、既定の画像ビューアー設定、
+  プライバシーに配慮した更新確認に対応する。
 
 ## 対応形式
 
-- **画像：** JPEG（`.jpg`、`.jpeg`）、PNG、HEIC / HEIF、GIF、WebP、TIFF（`.tif`、`.tiff`）、BMP、ICO、ICNS、JPEG 2000（`.jp2`、`.j2k`）。GIF とアニメーション WebP を再生できます。
-- **カメラ RAW：** `.raw`、DNG、CR2、NEF、ARW、ORF、RW2 など、macOS が対応する形式。
-- **書類：** 複数ページの PDF と Sketch（`.sketch`）書類の埋め込みプレビュー。
-- **システム依存：** AVIF、JPEG XL（`.jxl`）など、macOS が認識する画像形式。
+JPEG、PNG、HEIC/HEIF、TIFF、GIF、WebP、BMP など macOS ImageIO が対応する画像と、
+PDF、複数ページ PDF、Sketch 書類に対応します。利用可能な形式は macOS のバージョンと
+ファイルのコーデックによって異なります。
 
-デコードの可否は macOS のバージョン、システムの対応状況、ファイル自体によって異なります。拡張子を認識しても、すべてのファイルを開けるとは限りません。Sketch はプレビュー表示のみで、レイヤー編集には対応しません。
+## 動作環境とインストール
 
-## インストール
+- macOS 13 以降
+- 現在の公開版は Apple Silicon `arm64` 用です
+- [最新リリース](https://github.com/emotionalKode/LumaView2/releases/latest)から ZIP と
+  `.sha256` ファイルをダウンロードします
+- `LumaView2.app` を「アプリケーション」へ移動して開きます
 
-1. [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg)または [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg)の DMG をダウンロードします。
-2. 開いた DMG から **LumaView.app** を **アプリケーション** フォルダへドラッグします。
-3. 「アプリケーション」から LumaView を開きます。画像を直接開く場合は、Finder で画像を右クリックし、「このアプリケーションで開く」→ **LumaView** を選びます。
-
-手動で確認するには「ヘルプ → アップデートを確認…」を選びます。新しいバージョンが見つかると、**「新バージョンを表示」**でリリースページを開き、現在のウインドウはそのまま残ります。アプリを置き換える前に `⌘Q` で終了するか、更新ダイアログの**「ダウンロードへ進んで終了」**を選んでください。
-
-### 署名と初回起動
-
-LumaView 2.0.1 の Apple Silicon 版と Intel 版のインストーラは Developer ID で署名し、Apple の公証を受けています。macOS がダウンロードしたアプリを開くか確認した場合は **「開く」** を選択してください。
-
-開発元を検証できない、またはアプリが破損していると表示される場合は、[GitHub Releases](https://github.com/ixiehao/LumaView/releases/latest) から最新版をダウンロードし直すか、[問題を報告](https://github.com/ixiehao/LumaView/issues)してください。[Apple の案内](https://support.apple.com/ja-jp/102445)も参照できます。以前の ad-hoc 署名版については、[1.3.13 のインストールガイド](https://github.com/ixiehao/LumaView/blob/v1.3.13/README.ja.md#初回起動がブロックされる場合)をご覧ください。
-
-### LumaView を標準の画像ビューアにする
-
-Finder で画像を選択 → `⌘I` → 「このアプリケーションで開く」で **LumaView** を選択 → 「すべてを変更…」をクリックします。
-
-DMG はインストーラです。DMG を取り出しても LumaView や画像は削除されません。アンインストールする場合は、LumaView を終了してから「アプリケーション」の `LumaView.app` をゴミ箱へ移動してください。
+本フォークの公開ビルドは ad-hoc 署名で、Apple の公証は受けていません。初回起動が
+ブロックされた場合は、**システム設定 → プライバシーとセキュリティ → このまま開く**を
+使用してください。システム全体のセキュリティは無効にしないでください。
 
 ## ショートカット
 
-| 操作 | ショートカット |
+**LumaView2 → 設定 → ショートカット** で、ファイル、閲覧、画像、ウインドウの各コマンドに
+キーボードショートカットを記録、消去、既定値への復元ができます。主な既定値は次のとおりです。
+
+| 操作 | 既定のショートカット |
 | --- | --- |
-| LumaView を終了 | `⌘ Q` |
-| 現在のウインドウを閉じる | `⌘ W` |
-| 設定 | `⌘ ,` |
-| ファイルやフォルダを開く | `⌘ O` |
-| 新規ウインドウで開く | `⌘ ⇧ O` |
-| PDF の前 / 次のページ | `↑` / `↓` または `Page Up` / `Page Down` |
-| 画像情報を表示 | `⌘ I` |
-| ファイル情報を常に表示 | `⌃ ⌘ I` |
-| フルスクリーンを切り替える | `⌃ ⌘ F` |
-| 前の画像 / 次の画像 | `←` / `→` |
-| 拡大 / 縮小 | `⌘ +`（または `⌘ =`）/ `⌘ -` |
-| 画像をウインドウに合わせる | `⌘ 0` |
-| 左 / 右に回転 | `⌘ [` / `⌘ ]` |
-| Finder で表示 | `⌘ ⇧ R` |
-| 現在の画像をプリント | `⌘ P` |
-| 現在のファイルをゴミ箱に移動 | `Delete`（初回は確認あり） |
+| 開く | `⌘O` |
+| 前／次の画像 | `←`／`→` |
+| 拡大／縮小／画面に合わせる | `⌘+`／`⌘-`／`⌘0` |
+| 左／右へ回転 | `⌘[`／`⌘]` |
+| 前／次の PDF ページ | `Page Up`／`Page Down` |
+| ゴミ箱へ移動 | `Delete` |
 
-複数ページの PDF は、ページ番号をクリックするか、「ブラウズ → ページに移動…」を選べます。
+ショートカットボタンを選んで新しいキーを押します。`Esc` で記録を取り消します。変更可能な
+コマンドと競合する場合は明示的に置き換えを選びます。**すべて既定値に戻す**ですべての
+コマンドを初期状態に戻せます。`⌘Q` と `⌘W` は macOS 標準のアプリケーション
+ショートカットとして固定されます。
 
-## ソースからビルド
+## 既定の画像ビューアー
 
-ビルドには[開発ガイド](docs/DEVELOPMENT.md)に記載の macOS / Xcode 環境を使用してください。ビルドしたアプリは、macOS 12 以降の Apple Silicon および Intel 搭載 Mac で動作します。
+**設定 → 既定のアプリケーション** で、LumaView2 を候補として表示する画像形式を選択します。
+macOS は現在の既定アプリを保持し、Finder またはシステム設定でユーザーが明示的に確認した
+場合にのみ変更します。
 
-```sh
-open LumaView.xcodeproj
-# LumaView スキームを選び、⌘R を押します。
-```
+## ビルドとドキュメント
 
-Pull Request を作成する前に、次を実行してください。
+Xcode プロジェクトには `LumaView` アプリスキーム、ユニットテスト、UI テストがあります。
+パッケージと公開手順は[リリースガイド](docs/RELEASE.md)、実装資料は
+[開発ドキュメント](docs/README.md)、ユーザー向けの変更は
+[CHANGELOG.md](CHANGELOG.md) にあります。
 
-```sh
-./Scripts/validate-project.sh
-```
-
-リリースのパッケージ作成、手動 QA、性能ベースラインは、[リリースガイド](docs/RELEASE.md)、[QA ガイド](docs/QA.md)、[性能ベースライン](docs/PERFORMANCE_BASELINE.md)に記載しています。
-
-## フィードバックと貢献
-
-問題を見つけた、またはアイデアがある場合は、構造化された[バグ報告](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml)または[機能リクエスト](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml)を利用してください。開発への協力については[コントリビューションガイド](CONTRIBUTING.md)、ローカルデータの取り扱いについては[プライバシー](PRIVACY.md)、脆弱性の報告については[セキュリティ](SECURITY.md)を参照してください。
-
-LumaView は [MIT License](LICENSE) で提供しています。Tabler アイコンの帰属は [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) に記載しています。
-
-## 開発・保守ドキュメント
-
-[ドキュメント一覧](docs/README.md) · [開発と検証](docs/DEVELOPMENT.md) · [公式サイトの保守](docs/WEBSITE.md)。
-
-公式サイトのソースは `website/` に、開発・保守ドキュメントは `docs/` に置いています。
+再現可能な問題は [GitHub Issues](https://github.com/emotionalKode/LumaView2/issues) から報告できます。

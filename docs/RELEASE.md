@@ -1,6 +1,6 @@
 # LumaView release procedure
 
-Current builds target **Intel and Apple Silicon Macs** on macOS 12+. The older v1.2.9 installer requires macOS 13+. New builds support separate `arm64` and `x86_64` installers, with an optional Universal installer. Existing published Universal downloads remain unchanged. Complete the Monterey hardware check before describing the minimum as verified.
+Current builds target **Intel and Apple Silicon Macs** on macOS 13+. New builds support separate `arm64` and `x86_64` installers, with an optional Universal installer. Existing published downloads remain unchanged.
 
 There are two deliberately distinct paths:
 
@@ -53,14 +53,13 @@ and Intel explicitly.
 
 Keep public release notes concise, in English, Simplified Chinese and Japanese: describe the main features and fixes. Keep installation and distribution details in the linked README and this guide; do not duplicate a signing-status section in release notes. Verify the following before publication:
 
-1. macOS 12+ on both **Intel and Apple Silicon** Macs; each package contains exactly its advertised architecture (both slices for Universal). Confirm the current DMG background, website/README compatibility text and social-preview generator match the version being released; do not advertise the new minimum for an older installer.
+1. macOS 13+ on both **Intel and Apple Silicon** Macs; each package contains exactly its advertised architecture (both slices for Universal). Confirm the current DMG background, website/README compatibility text and social-preview generator match the version being released; do not advertise the new minimum for an older installer.
 2. Verify the app inside the final DMG with `codesign --verify --deep --strict
    --verbose=2`. The app uses ad-hoc signing and is distributed without Apple
    notarization.
 3. If macOS cannot verify the developer: copy the app to Applications and try
-   opening it once. On macOS 12, use **System Preferences → Security & Privacy
-   → General → Open Anyway**; on macOS 13+, use **System Settings → Privacy &
-   Security → Open Anyway**. Authenticate and confirm **Open** as prompted.
+   opening it once. Use **System Settings → Privacy & Security → Open Anyway**.
+   Authenticate and confirm **Open** as prompted.
    Keep the localized README opening instructions in sync; message wording
    varies by OS, and damaged-app or malware alerts need separate investigation.
    Never ask users to disable system-wide security.

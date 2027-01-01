@@ -121,13 +121,13 @@ import shutil
 derived = Path(sys.argv[sys.argv.index('-derivedDataPath') + 1])
 app = derived / 'Build/Products/Release/LumaView.app/Contents'
 shutil.copytree(Path(os.environ['FIXTURE_APP']) / 'Contents', app)
-(app / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleShortVersionString': '1.0', 'LSMinimumSystemVersion': '12.0'}))
+(app / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleShortVersionString': '1.0', 'LSMinimumSystemVersion': '13.0'}))
 Path(os.environ['BUILD_ARGS_FILE']).write_text(json.dumps(sys.argv[1:]))
 """)
         self.executable(self.bin / "codesign", "sys.exit(0)")
         self.executable(self.bin / "lipo", "print(os.environ['EXPECTED_SLICES'])")
         self.executable(self.bin / "security", "print('1) fake \\\"Developer ID Application: Test\\\"')")
-        self.executable(self.bin / "xcrun", "print('minos 12.0') if sys.argv[1] == 'vtool' else None")
+        self.executable(self.bin / "xcrun", "print('minos 13.0') if sys.argv[1] == 'vtool' else None")
         self.executable(self.script, """
 Path(os.environ['LAYOUT_DEST_FILE']).write_text(sys.argv[2])
 sys.exit(74)  # Stop before any disk-image mounting or publication.
@@ -157,7 +157,7 @@ sys.exit(74)  # Stop before any disk-image mounting or publication.
                     self.assertIn("ARCHS=" + slices, arguments)
                     self.assertIn("ONLY_ACTIVE_ARCH=NO", arguments)
 
-    def verify_architecture(self, expected, actual, minimum="12.0", declared_minimum="12.0"):
+    def verify_architecture(self, expected, actual, minimum="13.0", declared_minimum="13.0"):
         contents = self.app / "Contents"
         contents.mkdir(exist_ok=True)
         (contents / "Info.plist").write_bytes(plistlib.dumps({"LSMinimumSystemVersion": declared_minimum}))
@@ -182,7 +182,7 @@ sys.exit(74)  # Stop before any disk-image mounting or publication.
                 self.assertEqual(result.returncode == 0, success, result.stderr)
 
     def test_minimum_os_is_checked_in_both_plist_and_binary(self):
-        for binary, declared in [("13.0", "12.0"), ("12.0", "13.0"), ("", "12.0")]:
+        for binary, declared in [("14.0", "13.0"), ("13.0", "14.0"), ("", "13.0")]:
             with self.subTest(binary=binary, declared=declared):
                 result = self.verify_architecture("arm64", "arm64", binary, declared)
                 self.assertNotEqual(result.returncode, 0)

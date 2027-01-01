@@ -694,13 +694,18 @@ final class LumaViewCoreTests: XCTestCase {
             preferences.set(language.rawValue, forKey: "luma.language")
             for appearance in [AppAppearance.light, .dark] {
                 preferences.set(appearance.rawValue, forKey: "luma.appearance")
-                for tab in 0...2 {
+                for tab in 0...3 {
                     let model = DefaultApplicationsModel(applicationURL: URL(fileURLWithPath: "/Applications/LumaView.app"), handler: handler)
                     model.refresh()
                     model.select(DefaultImageFormat.common[0], enabled: true)
                     model.select(DefaultImageFormat.common[1], enabled: true)
-                    let size = CGSize(width: 560, height: tab == 0 ? 680 : 510)
-                    let root = LumaSettingsView(updateChecker: UpdateChecker(defaults: preferences), defaultApplications: model, initialTab: tab)
+                    let size = CGSize(width: 560, height: tab <= 1 ? 680 : 510)
+                    let root = LumaSettingsView(
+                        updateChecker: UpdateChecker(defaults: preferences),
+                        defaultApplications: model,
+                        shortcutStore: KeyboardShortcutStore(defaults: preferences),
+                        initialTab: tab
+                    )
                         .defaultAppStorage(preferences)
                     let host = NSHostingView(rootView: root)
                     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
@@ -4242,6 +4247,79 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(MouseWheelSensitivity.defaultLevel, 5)
         XCTAssertEqual(MouseZoomButton.left.handButton, .right)
         XCTAssertEqual(MouseZoomButton.right.handButton, .left)
+    }
+
+    @MainActor
+    func testKeyboardShortcutStorePersistsReplacementResetAndCorruptionRecovery() throws {
+        let suite = "LumaViewShortcutStore-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let store = KeyboardShortcutStore(defaults: defaults)
+        XCTAssertEqual(store.binding(for: .previous), .special(123))
+        XCTAssertNil(store.binding(for: .toggleHDR))
+        XCTAssertEqual(store.assign(.printable("q"), to: .fit), .reserved)
+        XCTAssertEqual(store.assign(.printable(","), to: .fit), .reserved)
+        XCTAssertEqual(store.assign(.printable("p"), to: .fit), .replaced(.print))
+        XCTAssertEqual(store.binding(for: .fit), .printable("p"))
+        XCTAssertNil(store.binding(for: .print))
+
+        let restored = KeyboardShortcutStore(defaults: defaults)
+        XCTAssertEqual(restored.binding(for: .fit), .printable("p"))
+        XCTAssertNil(restored.binding(for: .print))
+        restored.clear(.fit)
+        XCTAssertNil(KeyboardShortcutStore(defaults: defaults).binding(for: .fit))
+        restored.resetAll()
+        XCTAssertEqual(restored.binding(for: .fit), .printable("0"))
+        XCTAssertEqual(restored.binding(for: .print), .printable("p"))
+
+        defaults.set(Data("not-a-shortcut-payload".utf8), forKey: KeyboardShortcutStore.storageKey)
+        let recovered = KeyboardShortcutStore(defaults: defaults)
+        XCTAssertEqual(recovered.binding(for: .previous), .special(123))
+        XCTAssertEqual(recovered.binding(for: .moveToTrash), .special(51))
+
+        let invalidShape = #"{"version":1,"bindings":{"fit":{"key":"a","modifiersRaw":0}}}"#
+        defaults.set(Data(invalidShape.utf8), forKey: KeyboardShortcutStore.storageKey)
+        let shapeRecovered = KeyboardShortcutStore(defaults: defaults)
+        XCTAssertEqual(shapeRecovered.binding(for: .fit), .printable("0"))
+    }
+
+    @MainActor
+    func testShortcutRecordingRejectsUnsafeChordsAndAcceptsNavigationAndFunctions() throws {
+        let suite = "LumaViewShortcutRecording-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = KeyboardShortcutStore(defaults: defaults)
+
+        func key(_ characters: String, code: UInt16, flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                windowNumber: 0, context: nil, characters: characters,
+                charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code
+            ))
+        }
+
+        XCTAssertEqual(
+            store.recordingResult(for: try key("a", code: 0), command: .fit),
+            .rejected("shortcuts.error.printable")
+        )
+        XCTAssertEqual(
+            store.recordingResult(for: try key("a", code: 0, flags: [.command, .option]), command: .fit),
+            .accepted(.printable("a", modifiers: [.command, .option]))
+        )
+        XCTAssertEqual(
+            store.recordingResult(for: try key("q", code: 12, flags: .command), command: .fit),
+            .rejected("shortcuts.error.reserved")
+        )
+        XCTAssertEqual(
+            store.recordingResult(for: try key("\u{7f}", code: 51), command: .fit),
+            .rejected("shortcuts.error.delete")
+        )
+        XCTAssertEqual(
+            store.recordingResult(for: try key("\u{f704}", code: 122), command: .showInformation),
+            .accepted(.special(122))
+        )
+        XCTAssertNil(store.recordingResult(for: try key("\u{1b}", code: 53), command: .fit))
     }
 
     func testLeftMouseDragDecisionUsesBitmapBoundsAndConfiguredRole() {
