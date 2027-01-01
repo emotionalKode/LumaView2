@@ -15,6 +15,28 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.3.2 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Drag the document window from any non-control part of its glass frame,
+  including blank canvas, welcome/loading pages, image margins, status
+  surfaces, and the titlebar/toolbar background.
+- The bitmap itself remains interactive only when button-drag zoom is enabled.
+  With left-button zoom, left-drag zooms; with left-button hand mode, left-drag
+  pans. Disabling button-drag zoom makes left-drag over the bitmap move the
+  window instead.
+- Preserve right-button actions, double-click Fit, and normal clicks or drags
+  on buttons, PDF controls, sliders, checkboxes, menus, and other controls.
+
+### 简体中文
+
+- 按住左键拖动主窗口玻璃框架内任意非控件区域即可移动窗口，包括画布留白、欢迎与加载页面、图片周围留白、状态区域背景以及标题栏和工具栏空白。
+- 只有实际绘制图片的区域会在启用鼠标拖动缩放时操作图片：左键设为缩放键时继续拖动缩放，左键设为抓手时继续平移；关闭拖动缩放后，在图片上按住左键拖动也会改为移动窗口。
+- 右键功能、双击适合窗口，以及按钮、PDF 控件、滑块、复选框、菜单等交互控件保持原有操作，不会被窗口拖动截获。
+
 ## LumaView2 1.3.1 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

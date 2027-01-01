@@ -11,6 +11,30 @@ enum LumaGlassRole {
     case interactive
 }
 
+/// Native hit-test target for otherwise empty document-window chrome. Placed
+/// behind glass content so buttons and other controls continue to win normally;
+/// if an event reaches this transparent view, left-drag moves its owning window.
+struct LumaWindowDragRegion: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        DragView()
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class DragView: NSView {
+        override func mouseDown(with event: NSEvent) {
+            guard event.buttonNumber == 0,
+                  let documentWindow = window as? LumaDocumentWindow,
+                  documentWindow.attachedSheet == nil,
+                  !documentWindow.styleMask.contains(.fullScreen) else {
+                super.mouseDown(with: event)
+                return
+            }
+            documentWindow.performDrag(with: event)
+        }
+    }
+}
+
 /// One compatibility boundary for custom chrome that floats over content.
 ///
 /// macOS 26 renders `content` with the system material. Older systems use the

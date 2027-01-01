@@ -50,6 +50,27 @@ enum MouseZoomButton: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum ImageLeftMouseDragIntent: Equatable {
+    case dragZoom
+    case handPan
+    case moveWindow
+}
+
+/// Resolves the left button before the native canvas starts a gesture.
+/// Dragging only becomes window movement when the pointer is outside the
+/// displayed bitmap or button-drag zoom is disabled. Inside the image, the
+/// person's existing zoom/hand button assignment remains authoritative.
+enum ImageMouseDragPolicy {
+    static func leftButtonIntent(
+        isInsideImage: Bool,
+        dragZoomEnabled: Bool,
+        zoomButton: MouseZoomButton
+    ) -> ImageLeftMouseDragIntent {
+        guard dragZoomEnabled, isInsideImage else { return .moveWindow }
+        return zoomButton == .left ? .dragZoom : .handPan
+    }
+}
+
 enum MouseHandPanGeometry {
     static let activationDistance: CGFloat = 2
 

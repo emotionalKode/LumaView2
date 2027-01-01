@@ -206,6 +206,9 @@ struct ImageCanvasView: View {
                 }
                 : nil
             ZStack {
+                LumaWindowDragRegion()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityHidden(true)
                 if renderTask.isSuspended {
                     Color.clear
                         .accessibilityHidden(true)

@@ -4244,6 +4244,49 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(MouseZoomButton.right.handButton, .left)
     }
 
+    func testLeftMouseDragDecisionUsesBitmapBoundsAndConfiguredRole() {
+        XCTAssertEqual(
+            ImageMouseDragPolicy.leftButtonIntent(
+                isInsideImage: true,
+                dragZoomEnabled: true,
+                zoomButton: .left
+            ),
+            .dragZoom
+        )
+        XCTAssertEqual(
+            ImageMouseDragPolicy.leftButtonIntent(
+                isInsideImage: true,
+                dragZoomEnabled: true,
+                zoomButton: .right
+            ),
+            .handPan
+        )
+        XCTAssertEqual(
+            ImageMouseDragPolicy.leftButtonIntent(
+                isInsideImage: true,
+                dragZoomEnabled: false,
+                zoomButton: .left
+            ),
+            .moveWindow
+        )
+        XCTAssertEqual(
+            ImageMouseDragPolicy.leftButtonIntent(
+                isInsideImage: false,
+                dragZoomEnabled: true,
+                zoomButton: .left
+            ),
+            .moveWindow
+        )
+        XCTAssertEqual(
+            ImageMouseDragPolicy.leftButtonIntent(
+                isInsideImage: false,
+                dragZoomEnabled: true,
+                zoomButton: .right
+            ),
+            .moveWindow
+        )
+    }
+
     func testMouseHandPanningFollowsPointerAndClampsToCanvas() throws {
         let image = CGSize(width: 1_600, height: 1_200)
         let viewport = CGSize(width: 800, height: 600)

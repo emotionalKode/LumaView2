@@ -1145,6 +1145,10 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         window.browser = browser
         window.isReleasedWhenClosed = false
         window.isRestorable = false
+        // Text, glass backgrounds and other non-control regions in the SwiftUI
+        // hierarchy can defer to AppKit's native background drag. Interactive
+        // controls still receive their own mouse events before this fallback.
+        window.isMovableByWindowBackground = true
         window.titleVisibility = .hidden
         window.toolbarStyle = .unified
         window.minSize = window.frameRect(

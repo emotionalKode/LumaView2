@@ -149,6 +149,10 @@ final class TrackpadImageView: NSView {
 
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
+    // The canvas decides between zoom/pan and window movement after checking
+    // whether the pointer is inside the displayed bitmap. AppKit must not
+    // consume a background drag before that policy runs.
+    override var mouseDownCanMoveWindow: Bool { false }
     override var acceptsFirstResponder: Bool { true }
 
     deinit {
@@ -426,6 +430,40 @@ final class TrackpadImageView: NSView {
             cancelHandPan(restoring: false)
             onFit()
             return
+        }
+        if button == .left, !isMagnifying {
+            let pointer = convert(event.locationInWindow, from: nil)
+            let imageRect = imageSize.flatMap { imageSize in
+                ImageViewportGeometry.imageRect(
+                    imageSize: imageSize,
+                    viewportSize: bounds.size,
+                    rotation: rotation,
+                    state: viewport,
+                    canvasScale: canvasScale
+                )
+            }
+            let intent = ImageMouseDragPolicy.leftButtonIntent(
+                isInsideImage: imageRect?.contains(pointer) == true,
+                dragZoomEnabled: mouseDragZoomEnabled,
+                zoomButton: mouseZoomButton
+            )
+            switch intent {
+            case .moveWindow:
+                cancelDragZoom()
+                cancelHandPan(restoring: true)
+                if let window {
+                    window.performDrag(with: event)
+                }
+                return
+            case .dragZoom:
+                cancelHandPan(restoring: true)
+                beginDragZoom(with: event)
+                return
+            case .handPan:
+                cancelDragZoom()
+                beginHandPan(with: event)
+                return
+            }
         }
         guard mouseDragZoomEnabled, !isMagnifying else {
             cancelDragZoom()
