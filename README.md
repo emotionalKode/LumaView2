@@ -1,90 +1,142 @@
-# LumaView2
+<p align="center">
+  <img src="docs/readme/app-icon.png" width="112" alt="LumaView2 app icon">
+</p>
 
-**LumaView2** is an independently maintained image viewer for macOS, focused on
-fast folder browsing, precise image inspection, and a native Liquid Glass
-interface.
+<h1 align="center">LumaView2</h1>
 
-[Latest GitHub release](https://github.com/emotionalKode/LumaView2/releases/latest) ·
-[简体中文](README.zh-CN.md) · [日本語](README.ja.md) ·
-[Changelog](CHANGELOG.md)
+<p align="center"><strong>A fast, native image viewer for Apple Silicon Macs.</strong></p>
 
-## Derivative development notice
+<p align="center">
+  Browse folders smoothly, inspect every detail, and move through your images
+  with trackpad and mouse controls that feel at home on the Mac.
+</p>
 
-LumaView2 is a modified, independently maintained derivative of the original
-open-source **LumaView** project. It is not the official LumaView distribution
-and does not represent the original project or its maintainers. The original
-project's copyright and attribution remain with its authors. LumaView2 continues
-to comply with the MIT License; see [LICENSE](LICENSE) and
-[Tabler Icons License](LumaView/Resources/Tabler-Icons-LICENSE.txt).
+<p align="center">
+  <a href="https://github.com/emotionalKode/LumaView2/releases/latest"><strong>Download the latest release</strong></a>
+  · <a href="README.zh-CN.md">简体中文</a>
+  · <a href="README.ja.md">日本語</a>
+  · <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-## Features
+![LumaView2 displaying original artwork called Northlight Lake in a light Liquid Glass window](docs/readme/hero-viewer.webp)
 
-- Open individual images, folders, PDFs, and Sketch documents, including files
-  opened from Finder or dragged into the window.
-- Browse with the arrow keys, mouse wheel, trackpad gestures, or the toolbar;
-  enlarged images support pointer-anchored zoom and hand panning.
-- Configurable mouse-button roles for drag zoom and hand panning.
-- Click and drag non-control window areas to move the document window; image
-  dragging follows the configured zoom and hand settings.
-- Inspect EXIF and camera metadata, toggle HDR display where supported, rotate,
-  fit, zoom, print, and play animated images.
-- Native Liquid Glass window and control surfaces on macOS 26 and later, with
-  the established opaque interface preserved on macOS 13–25.
-- Light, Dark, and System appearance; seven interface languages; configurable
-  shortcuts; default image-viewer settings; privacy-conscious update checking.
+<p align="center"><em>LumaView2 1.4.3 on an Apple M1 Mac running macOS 27.3.1. The artwork is an original demo illustration.</em></p>
 
-## Supported content
+LumaView2 is a lightweight, native macOS image viewer built for the way you
+actually look through pictures: open a folder, find the image you want, zoom
+into the details, and move on without breaking your rhythm.
 
-Common image formats include JPEG, PNG, HEIC/HEIF, TIFF, GIF, WebP, BMP, and
-other formats supported by macOS ImageIO. PDF, multi-page PDF, and Sketch
-documents are also supported. Availability can depend on the installed macOS
-version and the file's codec.
+## A new identity, down to the details
 
-## Requirements and installation
+<p align="center"><img src="docs/readme/app-icon.png" width="184" alt="The new LumaView2 app icon: a pixel-crafted black cat with amber eyes and a blue collar on a midnight background"></p>
 
-- macOS 13 or later
-- The current public download is an Apple Silicon `arm64` build
-- Download the ZIP and its `.sha256` file from the
-  [latest release](https://github.com/emotionalKode/LumaView2/releases/latest)
-- Move `LumaView2.app` to Applications and open it
+LumaView2 now has its own visual identity: a pixel-crafted black cat with
+amber eyes and a blue collar against a midnight backdrop. The new icon appears
+in Finder, the title bar, the welcome screen, and the About panel.
 
-Public fork builds are ad-hoc signed and are not notarized by Apple. If macOS
-blocks the first launch, use **System Settings → Privacy & Security → Open
-Anyway**. Never disable system-wide security.
+<p align="center" class="ui-detail"><img src="docs/readme/ui-brand.webp" width="360" alt="LumaView2 title bar with native window controls, the new black cat icon, and the LumaView2 name"></p>
 
-## Shortcuts
+**Recognizable at a glance.** The new mark sits naturally beside the native
+window controls and the LumaView2 name.
 
-Open **LumaView2 → Settings → Shortcuts** to record, clear, or restore keyboard
-shortcuts for file, browsing, image, and window commands. Defaults include:
+<p align="center" class="ui-detail"><img src="docs/readme/ui-toolbar.webp" width="650" alt="LumaView2 native toolbar controls for navigation, zoom, fit, rotation, Move to Trash, and Image Information"></p>
 
-| Action | Default |
+**Everything important stays within reach.** Native glass groups keep
+navigation, zoom, fit, rotation, the red Move to Trash action, and Image
+Information together in one visual rhythm.
+
+<p align="center" class="ui-detail"><img src="docs/readme/ui-status.webp" width="480" alt="LumaView2 status pill showing Northlight Lake.jpg, image 3 of 3, and 49 percent zoom"></p>
+
+**Useful status, without the clutter.** A quiet pill shows the current file
+name, its place in the folder, and the live zoom percentage only when you need it.
+
+## A viewer that keeps up with your hands
+
+<p align="center"><img src="docs/readme/settings-general.webp" width="620" alt="LumaView2 General settings in Dark appearance, showing trackpad, mouse, animation, canvas, and window controls"></p>
+
+- **Zoom where you point.** Pinch on the trackpad to zoom around the pointer,
+  then pan naturally when the image is larger than the window.
+- **Move through images your way.** Swipe vertically or horizontally, roll the
+  mouse wheel, or use the arrow keys. Wheel sensitivity is adjustable.
+- **Shape the controls around you.** Choose which mouse button zooms, which one
+  grabs, and how dragging or scrolling should behave.
+- **Keep the window where you put it.** Images share a consistent, configurable
+  window size instead of reshaping the window on every switch.
+- **Make transitions calm.** Soft crossfades keep navigation fluid and respect
+  Reduce Motion.
+
+## Make LumaView2 yours
+
+<p align="center"><img src="docs/readme/settings-shortcuts.webp" width="620" alt="LumaView2 Shortcuts settings in Light appearance with editable file, browsing, image, and window shortcuts"></p>
+
+Record new shortcuts, clear the ones you do not need, or restore every default
+with one click. LumaView2 includes English, Simplified Chinese, Japanese,
+French, Russian, Spanish, and Korean interface translations, plus Light, Dark,
+and System appearances. You can also choose which image formats may open with
+LumaView2 from macOS's default-app settings.
+
+## See the whole picture
+
+<p align="center"><img src="docs/readme/image-information.webp" width="700" alt="LumaView2 Image Information popover showing a JPEG file, its dimensions and size, and camera EXIF metadata"></p>
+
+Open **Image Information** to see the file name, format, pixel dimensions, file
+size, and available EXIF or camera metadata without leaving the image.
+
+| What you view | What LumaView2 handles |
+| --- | --- |
+| Photos | JPEG, PNG, HEIC/HEIF, TIFF, GIF, WebP, BMP, and other formats supported by macOS ImageIO |
+| Documents | PDF, multi-page PDF, and the embedded preview of Sketch documents |
+| Motion | Animated GIF and WebP |
+| Detail | EXIF and camera metadata, HDR still images on supported hardware, rotation, zoom, and printing |
+
+HDR display requires a compatible Mac, display, system version, and image.
+Format and codec availability can vary with the installed macOS version.
+
+## Built for Apple Silicon
+
+LumaView2 runs on **Apple Silicon `arm64` Macs with macOS 13 or later**. On
+macOS 26 and later, its window, toolbar, settings, and panels use native Liquid
+Glass; on macOS 13–25 it keeps the established opaque interface. Image
+browsing and decoding stay on your Mac. LumaView2 checks GitHub only for
+available updates or when you follow a link.
+
+## Install
+
+1. Open the [latest release](https://github.com/emotionalKode/LumaView2/releases/latest).
+2. Download the `arm64` ZIP and its `.sha256` file.
+3. Optional: verify the archive with
+   `shasum -a 256 -c LumaView2-<version>-macOS-arm64-adhoc.zip.sha256`.
+4. Unzip the archive, move `LumaView2.app` to **Applications**, and open it.
+
+Public LumaView2 builds are **ad-hoc signed and not notarized by Apple**. If
+macOS blocks the first launch, open **System Settings → Privacy & Security →
+Open Anyway**. Never disable system-wide security.
+
+## Default shortcuts
+
+| Action | Shortcut |
 | --- | --- |
 | Open | `⌘O` |
-| Previous / Next image | `←` / `→` |
+| Open in new windows | `⇧⌘O` |
+| Previous / next image | `←` / `→` |
 | Zoom in / out / Fit | `⌘+` / `⌘-` / `⌘0` |
 | Rotate left / right | `⌘[` / `⌘]` |
-| Previous / Next PDF page | `Page Up` / `Page Down` |
+| Previous / next PDF page | `Page Up` / `Page Down` |
+| Show image information | `⌘I` |
 | Move to Trash | `Delete` |
 
-Select a shortcut button and press the replacement keys; `Esc` cancels.
-Conflicting configurable commands can be replaced explicitly. **Restore All
-Defaults** returns every command to its original shortcut. `⌘Q` and `⌘W` remain
-standard macOS application shortcuts.
+All configurable shortcuts can be changed from **LumaView2 → Settings →
+Shortcuts**.
 
-## Default image viewer
+## Project and credits
 
-Open **Settings → Default Applications** and select the formats for which
-LumaView2 should appear as an available default application. macOS retains the
-person's existing defaults until they explicitly confirm a change in Finder or
-System Settings.
+LumaView2 is an independently maintained derivative of the open-source
+[LumaView](https://github.com/ixiehao/LumaView) project by Xie Hao. It is not
+the official LumaView distribution and does not represent the original project
+or its maintainers. The original copyright and attribution remain with its
+authors; see [LICENSE](LICENSE) and the
+[Tabler Icons License](LumaView/Resources/Tabler-Icons-LICENSE.txt).
 
-## Build and project documents
-
-The Xcode project contains the `LumaView` app scheme, unit tests, and UI tests.
-Release and packaging requirements are documented in
-[the release guide](docs/RELEASE.md). Detailed implementation notes live in
-[docs](docs/README.md), and notable user-facing changes are recorded in
-[CHANGELOG.md](CHANGELOG.md).
-
-Report reproducible problems through
+Read the [development notes](docs/README.md), [release guide](docs/RELEASE.md),
+and [changelog](CHANGELOG.md). Reproducible problems and ideas are welcome in
 [GitHub Issues](https://github.com/emotionalKode/LumaView2/issues).
