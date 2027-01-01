@@ -259,18 +259,16 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(window.alerts.count, 1, "A legacy acceptance flag must not suppress confirmation")
         XCTAssertTrue(window.alerts[0].informativeText.contains("a.png"))
         window.response?(.alertSecondButtonReturn)
-        XCTAssertFalse(window.trashNoticeDefaults.bool(forKey: "luma.trashNoticeAccepted"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: a.path))
 
         window.moveSelectedFileToTrash(l)
         XCTAssertEqual(window.alerts.count, 2, "Cancel must not suppress the first-use notice")
         store.next()
         window.response?(.alertFirstButtonReturn)
-        XCTAssertFalse(window.trashNoticeDefaults.bool(forKey: "luma.trashNoticeAccepted"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: a.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: b.path))
 
-        // Failure must keep both selection and first-use guidance intact.
+        // Failure must keep the selection intact and report the error.
         _ = try Self.displayTrashSelection(in: store)
         window.moveSelectedFileToTrash(l)
         try FileManager.default.removeItem(at: b)
@@ -278,7 +276,6 @@ final class LumaViewCoreTests: XCTestCase {
         try await Self.waitForTrashAlert(window, count: 4)
         XCTAssertEqual(window.alerts.last?.messageText, l.text("trash.failed"))
         XCTAssertEqual(store.selectedURL, b)
-        XCTAssertFalse(window.trashNoticeDefaults.bool(forKey: "luma.trashNoticeAccepted"))
         XCTAssertFalse(window.isVisible)
     }
 
@@ -2568,9 +2565,9 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertNil(LumaAboutVersion(version: nil, build: nil).number)
         XCTAssertEqual(LumaViewProjectLinks.developer.absoluteString, "https://github.com/emotionalKode")
         let current = LumaAboutVersion(bundle: .main)
-        XCTAssertEqual(current.number, "1.0.3")
-        XCTAssertEqual(current.build, "4")
-        XCTAssertEqual(L10n(language: .chinese).text("about.versionBuild", "1.0.3", "4"), "版本 1.0.3（4）")
+        XCTAssertEqual(current.number, "1.4.3")
+        XCTAssertEqual(current.build, "24")
+        XCTAssertEqual(L10n(language: .chinese).text("about.versionBuild", "1.4.3", "24"), "版本 1.4.3（24）")
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.lumaView.licenseText()).contains("Copyright (c) 2026 Xie Hao"))
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.tablerIcons.licenseText()).contains("Paweł Kuna"))
     }

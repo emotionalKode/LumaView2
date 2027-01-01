@@ -47,6 +47,9 @@ jobs:
           if ./Scripts/validate-project.sh > "$log" 2>&1; then
             echo "Native ${{ matrix.arch }} verification passed." >> "$GITHUB_STEP_SUMMARY"
           else
+            echo "::group::Verification failures"
+            grep -E 'error:|Failing tests:|Test Case .* failed|Testing failed:|\*\* (TEST|BUILD) FAILED' "$log" | tail -n 300 || true
+            echo "::endgroup::"
             echo "::group::Verification log (last 200 lines)"
             tail -n 200 "$log"
             echo "::endgroup::"
