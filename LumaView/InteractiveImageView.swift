@@ -139,6 +139,7 @@ final class TrackpadImageView: NSView {
     private var transitionTask: Task<Void, Never>?
     private var transitionStartedAt: TimeInterval = 0
     private var transitionProgress: CGFloat = 1
+    private let hdrAvailabilityMonitor = HDRAvailabilityMonitor()
 
     private var onZoomCommit: (CGFloat) -> Void = { _ in }
     private var onPrevious: () -> Void = {}
@@ -217,6 +218,7 @@ final class TrackpadImageView: NSView {
         if hdrPhoto == nil {
             hdrPresenter?.hide()
         }
+        updateHDRAvailabilityMonitoring()
         self.imageSize = nextImageSize
         self.documentURL = documentURL
         self.committedZoom = nextCommittedZoom
@@ -342,10 +344,12 @@ final class TrackpadImageView: NSView {
             if isMagnifying { cancelMagnification() }
             cancelDragZoom()
             cancelHandPan(restoring: true)
+            stopHDRAvailabilityMonitoring()
         }
         super.viewWillMove(toWindow: newWindow)
         if newWindow == nil {
             NotificationCenter.default.removeObserver(self)
+            NSWorkspace.shared.notificationCenter.removeObserver(self)
             hdrPresenter?.hide()
         }
     }
@@ -362,11 +366,90 @@ final class TrackpadImageView: NSView {
         }
         center.addObserver(self, selector: #selector(displayEnvironmentDidChange),
                            name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        center.addObserver(self, selector: #selector(displayEnvironmentDidChange),
+                           name: NSApplication.didBecomeActiveNotification, object: nil)
+        for name in [NSWindow.didChangeOcclusionStateNotification,
+                     NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification] {
+            center.addObserver(self, selector: #selector(displayEnvironmentDidChange),
+                               name: name, object: window)
+        }
+        for name in [NSApplication.didResignActiveNotification,
+                     NSApplication.didHideNotification, NSApplication.didUnhideNotification] {
+            center.addObserver(self, selector: #selector(displayEnvironmentDidChange),
+                               name: name, object: nil)
+        }
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
+        workspaceCenter.removeObserver(self)
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+            workspaceCenter.addObserver(self, selector: #selector(displayEnvironmentDidChange),
+                                        name: name, object: nil)
+        }
+        updateHDRAvailabilityMonitoring()
         needsDisplay = true
     }
 
     @objc private func displayEnvironmentDidChange(_ notification: Notification) {
+        let positiveGlobalEvents: Set<Notification.Name> = [
+            NSApplication.didBecomeActiveNotification,
+            NSApplication.didChangeScreenParametersNotification,
+            NSWorkspace.didWakeNotification,
+            NSWorkspace.screensDidWakeNotification
+        ]
+        if positiveGlobalEvents.contains(notification.name),
+           window?.isKeyWindow != true {
+            return
+        }
+        // Headroom and EDR presentation can change after a key-window or
+        // display transition without altering geometry. Drop the cached
+        // drawable so the next display pass reads the current environment.
+        if hdrPhoto?.allowsHDR == true {
+            hdrPresenter?.invalidate()
+        }
         needsDisplay = true
+        updateHDRAvailabilityMonitoring(resynchronize: true)
+    }
+
+    private var currentHDRAvailability: Bool {
+        HDRDisplayAvailability.isAvailable(
+            window?.screen?.maximumExtendedDynamicRangeColorComponentValue
+        )
+    }
+
+    private var shouldMonitorHDRAvailability: Bool {
+        guard hdrPhoto?.allowsHDR == true,
+              NSApp.isActive,
+              let window,
+              window.isKeyWindow,
+              window.isVisible,
+              !window.isMiniaturized,
+              window.occlusionState.contains(.visible) else { return false }
+        return true
+    }
+
+    private func updateHDRAvailabilityMonitoring(resynchronize: Bool = false) {
+        let availability = { [weak self] in self?.currentHDRAvailability ?? false }
+        let didChange = { [weak self] in
+            guard let self else { return }
+            self.hdrPresenter?.invalidate()
+            self.needsDisplay = true
+        }
+        if resynchronize {
+            hdrAvailabilityMonitor.resynchronize(
+                isEligible: shouldMonitorHDRAvailability,
+                availability: availability,
+                didChange: didChange
+            )
+        } else {
+            hdrAvailabilityMonitor.update(
+                isEligible: shouldMonitorHDRAvailability,
+                availability: availability,
+                didChange: didChange
+            )
+        }
+    }
+
+    private func stopHDRAvailabilityMonitoring() {
+        hdrAvailabilityMonitor.stop()
     }
 
     override func viewDidChangeBackingProperties() {

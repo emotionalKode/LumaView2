@@ -13,6 +13,88 @@ enum HDRPhotoKind: String, Equatable, Sendable {
     case native
 }
 
+enum HDRDisplayAvailability {
+    static let minimumEnhancedHeadroom: CGFloat = 1.01
+
+    static func isAvailable(_ headroom: CGFloat?) -> Bool {
+        guard let headroom, headroom.isFinite else { return false }
+        return headroom > minimumEnhancedHeadroom
+    }
+}
+
+/// Lightweight threshold monitor for displays whose EDR headroom becomes
+/// available after launch, wake or an HDR mode transition. It is active only
+/// while its owner says monitoring is useful and reports only availability
+/// transitions, never continuous headroom fluctuations.
+@MainActor
+final class HDRAvailabilityMonitor {
+    private let intervalNanoseconds: UInt64
+    private var task: Task<Void, Never>?
+    private var observation: Bool?
+
+    init(intervalNanoseconds: UInt64 = 300_000_000) {
+        self.intervalNanoseconds = intervalNanoseconds
+    }
+
+    deinit {
+        task?.cancel()
+    }
+
+    func update(
+        isEligible: Bool,
+        availability: @escaping @MainActor () -> Bool,
+        didChange: @escaping @MainActor () -> Void
+    ) {
+        guard isEligible else {
+            stop()
+            return
+        }
+        let current = availability()
+        if task == nil {
+            observation = current
+            start(availability: availability, didChange: didChange)
+        } else if current != observation {
+            observation = current
+            didChange()
+        }
+    }
+
+    /// Starts a new observation after lifecycle notifications that may have
+    /// changed the display environment while polling was suspended.
+    func resynchronize(
+        isEligible: Bool,
+        availability: @escaping @MainActor () -> Bool,
+        didChange: @escaping @MainActor () -> Void
+    ) {
+        stop()
+        update(isEligible: isEligible, availability: availability, didChange: didChange)
+    }
+
+    func stop() {
+        task?.cancel()
+        task = nil
+        observation = nil
+    }
+
+    private func start(
+        availability: @escaping @MainActor () -> Bool,
+        didChange: @escaping @MainActor () -> Void
+    ) {
+        let interval = intervalNanoseconds
+        task = Task { [weak self] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(nanoseconds: interval) }
+                catch { return }
+                guard let self, !Task.isCancelled else { return }
+                let current = availability()
+                guard current != observation else { continue }
+                observation = current
+                didChange()
+            }
+        }
+    }
+}
+
 struct HDRPhotoDescription: Equatable, Sendable {
     let kind: HDRPhotoKind
     let contentHeadroom: Float
@@ -191,6 +273,14 @@ final class HDRMetalPresenter {
 
     func hide() {
         layer.isHidden = true
+    }
+
+    /// Forces the next draw to submit a fresh drawable. Display wake, window
+    /// activation and EDR-availability transitions can invalidate a previously
+    /// presented CAMetalLayer even when its render key has not changed.
+    func invalidate() {
+        layer.isHidden = true
+        lastKey = nil
     }
 
     func draw(_ presentation: HDRPhotoPresentation, rotation: QuarterTurn,

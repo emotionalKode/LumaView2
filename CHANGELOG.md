@@ -15,6 +15,30 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.4.1 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Fix HDR appearing unchanged when a display reports EDR headroom
+  unavailable immediately after launch, wake, activation, or an HDR mode
+  transition. LumaView2 now observes the availability threshold and redraws
+  automatically when headroom becomes available or falls back to SDR.
+- Invalidate cached HDR Metal drawables after display and window lifecycle
+  changes so the live environment is sampled again.
+- Limit HDR monitoring to the active, visible key document window and stop it
+  for background, occluded, or minimized windows to avoid unnecessary wakeups.
+- Prevent duplicate Workspace observers and background HDR windows reacting to
+  application-wide display events.
+
+### 简体中文
+
+- 修复显示器在启动、唤醒、应用激活或 HDR 模式切换后暂时未提供 EDR headroom 时，HDR 开关状态变化但画面亮度不变的问题；headroom 恢复或降回 SDR 时会自动重绘。
+- 显示器和窗口生命周期变化后清除 HDR Metal drawable 缓存，重新读取实时显示环境。
+- 仅在活跃、可见且为主窗口的文档窗口中监控 HDR，后台、被遮挡或最小化窗口立即停止检查，避免不必要唤醒。
+- 避免重复注册系统 Workspace 通知，并阻止后台 HDR 窗口响应应用级显示事件。
+
 ## LumaView2 1.4.0 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

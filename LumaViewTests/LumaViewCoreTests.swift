@@ -4458,6 +4458,48 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(isoGainMapCandidate.kind, .gainMap)
     }
 
+    func testHDRDisplayAvailabilityRequiresValidEnhancedHeadroom() {
+        XCTAssertFalse(HDRDisplayAvailability.isAvailable(nil))
+        XCTAssertFalse(HDRDisplayAvailability.isAvailable(.nan))
+        XCTAssertFalse(HDRDisplayAvailability.isAvailable(.infinity))
+        XCTAssertFalse(HDRDisplayAvailability.isAvailable(1.0))
+        XCTAssertFalse(HDRDisplayAvailability.isAvailable(1.01))
+        XCTAssertTrue(HDRDisplayAvailability.isAvailable(1.02))
+        XCTAssertTrue(HDRDisplayAvailability.isAvailable(3.0))
+    }
+
+    @MainActor
+    func testHDRAvailabilityMonitorReportsOnlyThresholdTransitionsAndStops() async throws {
+        final class State {
+            var available = false
+            var changes = 0
+        }
+        let state = State()
+        let monitor = HDRAvailabilityMonitor(intervalNanoseconds: 1_000_000)
+        monitor.update(
+            isEligible: true,
+            availability: { state.available },
+            didChange: { state.changes += 1 }
+        )
+        try await Task.sleep(nanoseconds: 8_000_000)
+        XCTAssertEqual(state.changes, 0)
+
+        state.available = true
+        try await Task.sleep(nanoseconds: 8_000_000)
+        XCTAssertEqual(state.changes, 1)
+        try await Task.sleep(nanoseconds: 8_000_000)
+        XCTAssertEqual(state.changes, 1, "An unchanged availability threshold must not redraw")
+
+        state.available = false
+        try await Task.sleep(nanoseconds: 8_000_000)
+        XCTAssertEqual(state.changes, 2)
+
+        monitor.stop()
+        state.available = true
+        try await Task.sleep(nanoseconds: 8_000_000)
+        XCTAssertEqual(state.changes, 2, "Stopped monitoring must not wake for background windows")
+    }
+
     @MainActor
     func testHDRCompositionPreservesHighlightsAndClampsSDRComparison() throws {
         guard #available(macOS 15.0, *) else {
