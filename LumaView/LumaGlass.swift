@@ -100,7 +100,10 @@ struct LumaWindowGlassBackdrop: View {
     var body: some View {
 #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
-            LumaAppKitGlassBackdrop()
+            // The actual glass view belongs to the AppKit window frame so it
+            // also covers the titlebar and unified toolbar. Painting another
+            // glass view here would stack two independently blurred surfaces.
+            Color.clear
                 .ignoresSafeArea()
         } else {
             legacyColor.ignoresSafeArea()
@@ -132,31 +135,27 @@ private final class LumaWindowGlassConfigurationView: NSView {
     func configureWindow() {
 #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
-            guard let window else { return }
+            guard let window, let contentView = window.contentView,
+                  let windowFrame = contentView.superview else { return }
             window.isOpaque = false
             window.backgroundColor = .clear
+
+            let identifier = NSUserInterfaceItemIdentifier("com.lumaview.window-glass-backdrop")
+            guard !windowFrame.subviews.contains(where: { $0.identifier == identifier }) else { return }
+
+            // NSGlassEffectView must be below every content and titlebar view.
+            // Its frame matches the complete window rather than only the
+            // SwiftUI safe area, which keeps the top controls on glass too.
+            let glass = NSGlassEffectView(frame: windowFrame.bounds)
+            glass.identifier = identifier
+            glass.style = .regular
+            glass.cornerRadius = 0
+            glass.autoresizingMask = [.width, .height]
+            windowFrame.addSubview(glass, positioned: .below, relativeTo: contentView)
         }
 #endif
     }
 }
-
-#if compiler(>=6.2)
-@available(macOS 26.0, *)
-private struct LumaAppKitGlassBackdrop: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSGlassEffectView {
-        let view = NSGlassEffectView()
-        view.style = .regular
-        view.cornerRadius = 0
-        view.autoresizingMask = [.width, .height]
-        return view
-    }
-
-    func updateNSView(_ nsView: NSGlassEffectView, context: Context) {
-        nsView.style = .regular
-        nsView.cornerRadius = 0
-    }
-}
-#endif
 
 private struct LumaWindowGlassChrome: ViewModifier {
     let legacyColor: Color

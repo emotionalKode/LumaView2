@@ -15,6 +15,24 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.3.1 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Keep the titlebar and unified toolbar on the same continuous native glass
+  surface as the rest of the window instead of leaving the top of the window
+  fully transparent.
+- Place one full-window glass layer below the entire AppKit window frame so
+  titlebar controls, toolbar items, content, and corner clipping share one
+  material pass.
+
+### 简体中文
+
+- 修复标题栏和统一工具栏完全透明的问题，使窗口顶部与下方内容区处于同一块连续的液态玻璃表面。
+- 将唯一的整窗原生玻璃层放到 AppKit 窗口框架最底层，使交通灯、工具栏、页面内容和圆角裁切共享同一次材质渲染。
+
 ## LumaView2 1.3.0 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

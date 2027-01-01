@@ -7,7 +7,7 @@
 ## 中文简介
 
 **LumaView2** 是一款轻巧的原生 macOS 看图软件，支持多窗口浏览图片、查看
-EXIF 信息、播放动态图片和阅读 PDF。1.3.0 将主窗口、设置和关于界面的整个框架
+EXIF 信息、播放动态图片和阅读 PDF。1.3.1 将主窗口、设置和关于界面的整个框架
 升级为 macOS 26 原生**液态玻璃**，同时继续保持 macOS 12 及以上的兼容性。
 
 [查看简体中文完整说明](README.zh-CN.md) · [查看 1.2.0 变更](CHANGELOG.md)
@@ -22,9 +22,9 @@ EXIF 信息、播放动态图片和阅读 PDF。1.3.0 将主窗口、设置和�
 > below belong to the **original upstream 2.0.1 release**, not to this fork's
 > unsigned preview builds.
 
-## LumaView2 1.3.0
+## LumaView2 1.3.1
 
-[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.3.0/LumaView2-1.3.0-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.3.0/LumaView2-1.3.0-macOS-arm64-adhoc.zip.sha256) · [Release notes](https://github.com/emotionalKode/LumaView2/releases/tag/v1.3.0)
+[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.3.1/LumaView2-1.3.1-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.3.1/LumaView2-1.3.1-macOS-arm64-adhoc.zip.sha256) · [Release notes](https://github.com/emotionalKode/LumaView2/releases/tag/v1.3.1)
 
 Apple Silicon only · ad-hoc signed · not notarized by Apple.
 
