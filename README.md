@@ -4,7 +4,7 @@
 
 <h1 align="center">LumaView2</h1>
 
-<p align="center"><strong>A fast, native image viewer for Apple Silicon Macs.</strong></p>
+<p align="center"><strong>A fast, native image viewer for Apple Silicon MacOs.</strong></p>
 
 <p align="center">
   Browse folders smoothly, inspect every detail, and move through your images
