@@ -8,8 +8,16 @@ It is **ad-hoc signed and not notarized by Apple**.
 - Minimum system: macOS 12
 - Bundle identifier: `com.emotionalkode.lumaview2`
 - Archive: `LumaView2-1.2.0-macOS-arm64-adhoc.zip`
-- Archive size: `1,611,751` bytes
-- SHA-256: `946eaac0da4ee9ec1e642de9fd5a7f16ad1d06dea4125b61d3cebf4a04aede82`
+- Archive size: `1,611,881` bytes
+- SHA-256: `f7f31256b65b1fa2ee31fb6cd358fa16842358c7059e62058d628af7266959d5`
+
+## Packaging correction
+
+The originally uploaded ZIP preserved the build product directory as
+`LumaView.app`, while the direct updater requires the release bundle to be
+named `LumaView2.app`. The release archive was repackaged with the expected
+top-level bundle name, re-signed ad hoc, and given a new checksum. Application
+code, bundled resources, version `1.2.0`, and build `16` did not change.
 
 ## macOS 26 Liquid Glass
 

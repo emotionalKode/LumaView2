@@ -30,12 +30,16 @@ Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
 - Preserve the established materials, spacing, and window behavior on macOS
   12–25. The deployment target remains macOS 12 and no compatibility override
   is enabled.
+- Packaging correction: repackaged the release ZIP with the expected
+  `LumaView2.app` top-level bundle so direct in-app updates can validate and
+  install it. Application code and version did not change.
 
 ### 简体中文
 
 - 为更新提示和多窗口打开提示加入 macOS 26 原生液态玻璃效果；图片画布和设置内容继续保持不透明，避免影响照片色彩判断与表单可读性。
 - 相邻玻璃提示由系统容器统一协调；实际按钮提供独立交互反馈，静态状态文字不会表现为可点击控件。
 - macOS 12–25 保留原有材质、间距和窗口行为；最低系统仍为 macOS 12，未启用旧版界面兼容覆盖。
+- 打包纠正：使用更新器预期的 `LumaView2.app` 顶层应用包重新封装发行 ZIP，使应用内直接更新可以正常校验并安装；应用代码和版本均未改变。
 
 ## LumaView2 1.1.10 — 2027-01-01
 
