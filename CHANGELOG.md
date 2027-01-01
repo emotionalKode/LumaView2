@@ -15,6 +15,28 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.2.0 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Add native macOS 26 Liquid Glass support to transient update and
+  multi-window status overlays. The image canvas and settings content remain
+  opaque so image colors and form readability are not affected.
+- Coordinate adjacent glass overlays with the system container. Update actions
+  and dismissal controls provide their own interaction feedback without making
+  static status text appear clickable.
+- Preserve the established materials, spacing, and window behavior on macOS
+  12–25. The deployment target remains macOS 12 and no compatibility override
+  is enabled.
+
+### 简体中文
+
+- 为更新提示和多窗口打开提示加入 macOS 26 原生液态玻璃效果；图片画布和设置内容继续保持不透明，避免影响照片色彩判断与表单可读性。
+- 相邻玻璃提示由系统容器统一协调；实际按钮提供独立交互反馈，静态状态文字不会表现为可点击控件。
+- macOS 12–25 保留原有材质、间距和窗口行为；最低系统仍为 macOS 12，未启用旧版界面兼容覆盖。
+
 ## LumaView2 1.1.10 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

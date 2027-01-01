@@ -4,6 +4,14 @@
 
 **A lightweight native image viewer for macOS.**
 
+## 中文简介
+
+**LumaView2** 是一款轻巧的原生 macOS 看图软件，支持多窗口浏览图片、查看
+EXIF 信息、播放动态图片和阅读 PDF。1.2.0 为 macOS 26 的更新与多窗口提示加入
+原生**液态玻璃**效果，同时继续保持 macOS 12 及以上的兼容性。
+
+[查看简体中文完整说明](README.zh-CN.md) · [查看 1.2.0 变更](CHANGELOG.md)
+
 > **Personal fork note:** This repository is a development fork of
 > `ixiehao/LumaView`, released independently as **LumaView2** with Bundle ID
 > `com.emotionalkode.lumaview2`. See [Fork changes](FORK_CHANGES.md) for the
@@ -14,9 +22,9 @@
 > below belong to the **original upstream 2.0.1 release**, not to this fork's
 > unsigned preview builds.
 
-## LumaView2 1.1.10
+## LumaView2 1.2.0
 
-[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.10/LumaView2-1.1.10-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.1.10/LumaView2-1.1.10-macOS-arm64-adhoc.zip.sha256) · [Release notes](https://github.com/emotionalKode/LumaView2/releases/tag/v1.1.10)
+[Apple Silicon arm64 ZIP](https://github.com/emotionalKode/LumaView2/releases/download/v1.2.0/LumaView2-1.2.0-macOS-arm64-adhoc.zip) · [SHA-256](https://github.com/emotionalKode/LumaView2/releases/download/v1.2.0/LumaView2-1.2.0-macOS-arm64-adhoc.zip.sha256) · [Release notes](https://github.com/emotionalKode/LumaView2/releases/tag/v1.2.0)
 
 Apple Silicon only · ad-hoc signed · not notarized by Apple.
 

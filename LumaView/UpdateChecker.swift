@@ -373,30 +373,50 @@ struct UpdateAvailableBanner: View {
 
     var body: some View {
         if checker.showsUpdateBanner, let update = checker.availableUpdate {
-            HStack(spacing: 10) {
-                LumaMark(size: 18)
-                Text(l.text("update.available", update.version))
-                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                    .lineLimit(1)
-                Spacer(minLength: 12)
-                Button(l.text(update.canInstallDirectly ? "update.installNow" : "update.viewVersion")) {
-                    if update.canInstallDirectly {
-                        checker.dismissBanner()
-                        checker.installAvailableUpdate()
-                    } else if checker.openDownloadPage() {
-                        checker.dismissBanner()
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                Button(l.text("update.later")) { checker.dismissBanner() }
-                    .buttonStyle(.borderless).controlSize(.small)
+            // Buttons supply their own pointer feedback. Making the containing
+            // capsule interactive would also react over its static label.
+            LumaGlassSurface(role: .standard, shape: Capsule()) {
+                bannerContent(
+                    update: update,
+                    expandsToWindow: false
+                )
+                .padding(.horizontal, 14)
+                .frame(minHeight: 42)
+            } legacy: { _ in
+                bannerContent(
+                    update: update,
+                    expandsToWindow: true
+                )
+                .padding(.horizontal, 16)
+                .frame(height: 42)
+                .background(Color.accentColor.opacity(0.09))
+                .overlay(alignment: .bottom) { Divider().opacity(0.55) }
             }
-            .padding(.horizontal, 16)
-            .frame(height: 42)
-            .background(Color.accentColor.opacity(0.09))
-            .overlay(alignment: .bottom) { Divider().opacity(0.55) }
             .accessibilityElement(children: .contain)
+        }
+    }
+
+    private func bannerContent(update: AvailableUpdate, expandsToWindow: Bool) -> some View {
+        HStack(spacing: 10) {
+            LumaMark(size: 18)
+            Text(l.text("update.available", update.version))
+                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                .lineLimit(1)
+            if expandsToWindow {
+                Spacer(minLength: 12)
+            }
+            Button(l.text(update.canInstallDirectly ? "update.installNow" : "update.viewVersion")) {
+                if update.canInstallDirectly {
+                    checker.dismissBanner()
+                    checker.installAvailableUpdate()
+                } else if checker.openDownloadPage() {
+                    checker.dismissBanner()
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+            Button(l.text("update.later")) { checker.dismissBanner() }
+                .buttonStyle(.borderless).controlSize(.small)
         }
     }
 }

@@ -37,11 +37,13 @@ struct ContentView: View {
             // An available-update notice is transient chrome. Overlay it so it
             // never changes the canvas height that the document window locks
             // to the current image aspect ratio.
-            VStack(spacing: 8) {
-                UpdateAvailableBanner(checker: updateChecker, l: l)
-                OpeningWindowsMessage(notice: LumaViewWindowRegistry.shared.batchOpenNotice, l: l)
+            LumaGlassGroup(spacing: 8) {
+                VStack(spacing: 8) {
+                    UpdateAvailableBanner(checker: updateChecker, l: l)
+                    OpeningWindowsMessage(notice: LumaViewWindowRegistry.shared.batchOpenNotice, l: l)
+                }
             }
-                .zIndex(1)
+            .zIndex(1)
         }
         .onDrop(of: [.fileURL], isTargeted: $isDropTarget, perform: receiveDrop(providers:))
         .onDisappear {
@@ -97,17 +99,27 @@ private struct OpeningWindowsMessage: View {
 
     var body: some View {
         if let count = notice.count {
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small).accessibilityHidden(true)
-                Text(l.text("window.openingBatch", count))
+            LumaGlassSurface(role: .standard, shape: Capsule()) {
+                message(count: count)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 36)
+            } legacy: { _ in
+                message(count: count)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
             }
-            .font(.callout)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
             .padding(.top, 8)
             .allowsHitTesting(false)
         }
+    }
+
+    private func message(count: Int) -> some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small).accessibilityHidden(true)
+            Text(l.text("window.openingBatch", count))
+        }
+        .font(.callout)
     }
 }
 
