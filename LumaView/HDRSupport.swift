@@ -247,7 +247,7 @@ final class HDRMetalPresenter {
         layer.framebufferOnly = false
         layer.isOpaque = false
         layer.maximumDrawableCount = 2
-        layer.wantsExtendedDynamicRangeContent = true
+        layer.wantsExtendedDynamicRangeContent = false
         layer.toneMapMode = .never
         self.layer = layer
         self.queue = queue

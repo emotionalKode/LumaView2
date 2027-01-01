@@ -15,6 +15,25 @@ keys, affected files, and verification status are recorded in
 原版发布历史从下面开始保留不变；本 Fork 相对原版 `9f97124` 的完整改动见
 [FORK_CHANGES.md](FORK_CHANGES.md)。
 
+## LumaView2 1.4.3 — 2027-01-01
+
+Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.
+
+### English
+
+- Fix HDR incorrectly reporting “Display unavailable” on capable displays.
+  Capability is now determined from the screen's potential EDR headroom,
+  which is defined before any render context requests EDR.
+- Bootstrap HDR from that capability, request extended dynamic range only when
+  an active HDR image is actually drawn, and let QuartzCore map it against the
+  live current headroom. The current headroom is no longer misused as a
+  prerequisite for enabling EDR.
+
+### 简体中文
+
+- 修复具备 EDR 能力的显示器被错误判断为“显示器不可用”的问题；设备能力现在使用不依赖渲染上下文的 EDR 潜力值判断。
+- HDR 图层会在真正绘制活跃 HDR 图片时请求扩展动态范围，再由 QuartzCore 根据实时 headroom 映射；不再错误地把“当前 headroom”作为启用 EDR 的前置条件。
+
 ## LumaView2 1.4.2 — 2027-01-01
 
 Apple Silicon arm64 release, ad-hoc signed and not notarized by Apple.

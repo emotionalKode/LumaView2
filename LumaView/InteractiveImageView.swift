@@ -411,7 +411,10 @@ final class TrackpadImageView: NSView {
 
     private var currentHDRAvailability: Bool {
         HDRDisplayAvailability.isAvailable(
-            window?.screen?.maximumExtendedDynamicRangeColorComponentValue
+            // Current headroom only rises after a render context requests EDR.
+            // Capability must be queried from the potential value instead;
+            // otherwise HDR can never bootstrap on a capable display.
+            window?.screen?.maximumPotentialExtendedDynamicRangeColorComponentValue
         )
     }
 
@@ -991,7 +994,7 @@ final class TrackpadImageView: NSView {
             allowsHDR: photo.allowsHDR,
             isActive: window.isKeyWindow && !window.isMiniaturized
         )
-        let screenHeadroom = window.screen?.maximumExtendedDynamicRangeColorComponentValue ?? 1
+        let screenHeadroom = window.screen?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1
         let available = screenHeadroom.isFinite ? Float(min(max(screenHeadroom, 1), 64)) : 1
         let outcome = presenter.draw(
             active,
